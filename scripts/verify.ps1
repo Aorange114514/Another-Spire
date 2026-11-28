@@ -18,10 +18,29 @@ foreach ($type in @('CardStrings', 'PowerStrings', 'RelicStrings', 'UIStrings'))
         }
     }
 }
+# Keywords.json is an array rather than a keyed object, so compare the entry count, each entry's
+# field set and the NAMES array length.
+$engKeywords = Json (Join-Path $root 'eng\Keywords.json')
+$zhsKeywords = Json (Join-Path $root 'zhs\Keywords.json')
+Assert (@($engKeywords).Count -eq @($zhsKeywords).Count) 'Keywords entry counts differ'
+for ($i = 0; $i -lt @($engKeywords).Count; $i++) {
+    $ek = $engKeywords[$i]; $zk = $zhsKeywords[$i]
+    Assert (@(Compare-Object @($ek.psobject.Properties.Name) @($zk.psobject.Properties.Name)).Count -eq 0) "Keywords field sets differ at entry $i"
+    Assert (@($ek.NAMES).Count -eq @($zk.NAMES).Count) "Keywords NAMES count differ at entry $i"
+}
+$expectedCards = 147
 $patch = Get-Content (Join-Path $project 'src\main\java\anotherspirerework\patches\CardSwapPatch.java') -Raw
 $list = @([regex]::Matches($patch, 'new (\w+)\(\)') | ForEach-Object {$_.Groups[1].Value})
-Assert ($list.Count -eq 147) 'Expected 147 replacements'
-Assert (@($list | Select-Object -Unique).Count -eq 147) 'Duplicate replacement'
+Assert ($list.Count -eq $expectedCards) 'Expected 147 replacements'
+Assert (@($list | Select-Object -Unique).Count -eq $expectedCards) 'Duplicate replacement'
+# README totals must stay in lockstep with the replacement table: a count edit that forgets the
+# docs drifts 136↔147 silently.
+$readmeZh = Get-Content (Join-Path $project 'README.md') -Raw -Encoding UTF8
+$readmeEn = Get-Content (Join-Path $project 'README.en.md') -Raw -Encoding UTF8
+$zhTotal = [regex]::Match($readmeZh, '\u5171\u66ff\u6362 \*\*(\d+) \u5f20\*\*').Groups[1].Value
+$enTotal = [regex]::Match($readmeEn, 'replaces \*\*(\d+) cards\*\*').Groups[1].Value
+Assert ($zhTotal -eq [string]$expectedCards) "README.md declares $zhTotal cards, expected $expectedCards"
+Assert ($enTotal -eq [string]$expectedCards) "README.en.md declares $enTotal cards, expected $expectedCards"
 $cards = Json (Join-Path $root 'eng\CardStrings.json')
 $zhCards = Json (Join-Path $root 'zhs\CardStrings.json')
 foreach ($langCards in @($cards, $zhCards)) {
@@ -64,10 +83,13 @@ foreach ($lang in @('eng', 'zhs')) {
     Assert ($tiny.DESCRIPTIONS[0] -match 'Recall|\u56de\u5fc6') "Tiny House must exclude Recall from the free options: $lang"
 }
 # Every power exposes its strings as a static field named powerStrings: the power list screens read
-# that name by reflection, and a power without it shows an unresolved title.
+# that name by reflection, and a power without it shows an unresolved title. Filtering on a direct
+# "extends AbstractPower" would miss indirect subclasses (e.g. WaveOfTheHandStancePower extends the
+# vanilla WaveOfTheHandPower), so every file in the folder must declare the field — except the
+# DrawPileShuffleListener interface, which is not a power.
 foreach ($power in Get-ChildItem (Join-Path $project 'src\main\java\anotherspirerework\powers') -Filter '*.java') {
+    if ($power.Name -eq 'DrawPileShuffleListener.java') { continue }
     $text = Get-Content $power.FullName -Raw
-    if ($text -notmatch 'extends AbstractPower') { continue }
     Assert ($text -cmatch 'PowerStrings\s+powerStrings') "$($power.Name) must declare a static powerStrings field"
 }
 
@@ -216,4 +238,8 @@ if ($CheckJar) {
         }
     } finally { $jar.Dispose() }
 }
-Write-Output 'PASS: JSON, bilingual fields/tokens, 147 unique replacements, localization coverage, source references and requested JAR checks.'
+if ($CheckJar) {
+    Write-Output 'PASS: JSON, bilingual fields/tokens, 147 unique replacements, localization coverage, source references and JAR checks.'
+} else {
+    Write-Output 'PASS: JSON, bilingual fields/tokens, 147 unique replacements, localization coverage and source references.'
+}

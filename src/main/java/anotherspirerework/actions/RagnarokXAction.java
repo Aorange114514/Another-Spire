@@ -15,7 +15,8 @@ import com.megacrit.cardcrawl.ui.panels.EnergyPanel;
  *
  * <p>The per-hit damage is written into the card before the base game's random hit is queued, and
  * that action runs calculateCardDamage itself, so Strength, Weak and Vulnerable apply exactly as
- * they would on a printed number.
+ * they would on a printed number. The printed value is restored after the queued strikes, so the
+ * play does not leak its damage back into the discard pile, copies or a later play.
  *
  * <p>The strikes are spaced by {@link #HIT_PAUSE}, the same pause the base game puts in front of
  * every random lightning hit ({@code actions.defect.NewThunderStrikeAction}), so a long Ragnarok
@@ -62,6 +63,7 @@ public class RagnarokXAction extends AbstractGameAction {
         }
         if (effect > 0) {
             int hits = effect * Ragnarok.MULTIPLIER;
+            int originalBaseDamage = this.card.baseDamage;
             this.card.baseDamage = effect * Ragnarok.MULTIPLIER;
             for (int i = 0; i < hits; i++) {
                 // Queued before the strike, so each hit gets its own beat like the base game's own
@@ -71,6 +73,14 @@ public class RagnarokXAction extends AbstractGameAction {
                 }
                 addToBot(new AttackDamageRandomEnemyAction(this.card, AttackEffect.LIGHTNING));
             }
+            // addToBot is FIFO, so the printed damage is restored after every queued strike read it.
+            addToBot(new AbstractGameAction() {
+                @Override
+                public void update() {
+                    RagnarokXAction.this.card.baseDamage = originalBaseDamage;
+                    this.isDone = true;
+                }
+            });
             if (!this.freeToPlayOnce) {
                 this.p.energy.use(EnergyPanel.totalCount);
             }

@@ -170,21 +170,29 @@ public class Sozu extends com.megacrit.cardcrawl.relics.Sozu {
     }
 
     /**
-     * Only the second destroyPotion call in the pop-up is the discard branch; drinking and throwing
-     * must never unlock Sozu.
+     * The discard branch is the destroyPotion reachable through {@code canDiscard()}; the drink and
+     * throw branches run through {@code canUse()} instead and must never unlock Sozu. Matching the
+     * discard decision instead of the call's position keeps this working if another patch inserts a
+     * removal elsewhere in the method.
      */
     @SpirePatch(clz = PotionPopUp.class, method = "updateInput")
     public static class PotionDiscard {
         @SpireInstrumentPatch
         public static ExprEditor edit() {
             return new ExprEditor() {
-                private int removals;
+                private boolean discarding;
 
                 @Override
                 public void edit(MethodCall call) throws CannotCompileException {
-                    if (call.getClassName().equals("com.megacrit.cardcrawl.ui.panels.TopPanel")
-                            && call.getMethodName().equals("destroyPotion") && ++removals == 2) {
-                        call.replace("{ anotherspirerework.relics.Sozu.discard($1); $proceed($$); }");
+                    if (call.getClassName().equals("com.megacrit.cardcrawl.potions.AbstractPotion")
+                            && call.getMethodName().equals("canDiscard")) {
+                        discarding = true;
+                    } else if (call.getClassName().equals("com.megacrit.cardcrawl.ui.panels.TopPanel")
+                            && call.getMethodName().equals("destroyPotion")) {
+                        if (discarding) {
+                            call.replace("{ anotherspirerework.relics.Sozu.discard($1); $proceed($$); }");
+                        }
+                        discarding = false;
                     }
                 }
             };

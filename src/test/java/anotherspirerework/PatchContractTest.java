@@ -87,8 +87,9 @@ public class PatchContractTest {
 
     /**
      * Every class of the mod that may carry a patch: the patch package classes, the card picker and
-     * every relic class. The relic classes are discovered from the build output so a new relic file
-     * is picked up without touching this test.
+     * every relic class. The relic classes are discovered from the source tree so a new relic file
+     * is picked up without touching this test, and so a stale class left in target/classes from an
+     * earlier build can never masquerade as a current relic.
      */
     private static java.util.List<String> patchSourceNames() {
         java.util.List<String> names = new java.util.ArrayList<>(java.util.Arrays.asList(
@@ -135,14 +136,14 @@ public class PatchContractTest {
                 "anotherspirerework.relics.FrozenEye$NewCards",
                 "anotherspirerework.relics.FrozenEye$EndOfTurn",
                 "anotherspirerework.effects.ChooseDeckCardsEffect"));
-        java.io.File relicDir = new java.io.File("target/classes/anotherspirerework/relics");
+        java.io.File relicDir = new java.io.File("src/main/java/anotherspirerework/relics");
         java.io.File[] files = relicDir.listFiles();
         if (files != null) {
             for (java.io.File file : files) {
                 String fileName = file.getName();
-                if (fileName.endsWith(".class") && !fileName.contains("$")) {
+                if (fileName.endsWith(".java") && !fileName.contains("$")) {
                     names.add("anotherspirerework.relics."
-                            + fileName.substring(0, fileName.length() - ".class".length()));
+                            + fileName.substring(0, fileName.length() - ".java".length()));
                 }
             }
         }
@@ -528,19 +529,26 @@ public class PatchContractTest {
         });
         require(!exhaustWrite[0], "Reprogram is a Power card and must not set exhaust");
 
-        for (String name : new String[]{"anotherspirerework.powers.ShivPoisonPower",
-                "anotherspirerework.powers.ShivAllEnemiesPower",
-                "anotherspirerework.powers.BlurDrawPower",
-                "anotherspirerework.powers.SadisticNaturePower",
-                "anotherspirerework.powers.SlyToolsPower"}) {
-            CtClass power = pool.get(name);
-            try {
-                require(power.getDeclaredField("powerStrings").getType().getName()
-                                .equals("com.megacrit.cardcrawl.localization.PowerStrings"),
-                        name + ": powerStrings must hold PowerStrings");
-            } catch (NotFoundException missing) {
-                throw new AssertionError(name + " must declare a field named powerStrings, "
-                        + "otherwise its title is never localized");
+        java.io.File powerDir = new java.io.File("src/main/java/anotherspirerework/powers");
+        java.io.File[] powerFiles = powerDir.listFiles();
+        if (powerFiles != null) {
+            for (java.io.File powerFile : powerFiles) {
+                String powerFileName = powerFile.getName();
+                if (!powerFileName.endsWith(".java")
+                        || powerFileName.equals("DrawPileShuffleListener.java")) {
+                    continue;
+                }
+                String powerName = "anotherspirerework.powers."
+                        + powerFileName.substring(0, powerFileName.length() - ".java".length());
+                CtClass power = pool.get(powerName);
+                try {
+                    require(power.getDeclaredField("powerStrings").getType().getName()
+                                    .equals("com.megacrit.cardcrawl.localization.PowerStrings"),
+                            powerName + ": powerStrings must hold PowerStrings");
+                } catch (NotFoundException missing) {
+                    throw new AssertionError(powerName + " must declare a field named powerStrings, "
+                            + "otherwise its title is never localized");
+                }
             }
         }
 
@@ -556,8 +564,8 @@ public class PatchContractTest {
         });
         require(waitsForScreen[0],
                 "The picker must wait for the screen to be really gone, not just for GRID");
-        System.out.println("PASS: Reprogram carries no Exhaust, both Shiv powers expose "
-                + "powerStrings for their titles, and the card picker waits out a screen opened "
+        System.out.println("PASS: Reprogram carries no Exhaust, every power class exposes "
+                + "powerStrings for its title, and the card picker waits out a screen opened "
                 + "on top of it");
     }
 

@@ -39,10 +39,10 @@ public final class SaturatingMath {
      * at 4. Layers that have already run out contribute nothing.
      */
     public static int poisonPreview(int amount, int extraTicks) {
-        int total = amount;
+        long total = amount;
         for (int i = 1; i <= extraTicks; i++) {
             total += Math.max(0, amount - i);
         }
-        return total;
+        return fromLong(total);
     }
 }

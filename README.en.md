@@ -16,7 +16,7 @@ verification and maintenance rules, see
 ## Contents
 
 - [1. Card changes](#cards)
-  - [Ironclad (26)](#ironclad)
+  - [Ironclad (25)](#ironclad)
   - [Silent (38)](#silent)
   - [Defect (30)](#defect)
   - [Watcher (35)](#watcher)
@@ -36,7 +36,7 @@ verification and maintenance rules, see
 
 <a id="ironclad" name="ironclad"></a>
 
-### Ironclad (26)
+### Ironclad (25)
 
 | Card | Vanilla ID | Cost | Effect (upgraded) |
 |---|---|---|---|
@@ -135,7 +135,7 @@ Rarity-only changes (effect and text untouched, so they are not card replacement
 | Hello World | `Hello World` | 1 | At the start of your turn, add a random card to your hand (Innate when upgraded) |
 | Chill | `Chill` | 0 | Channel 1 Frost for each enemy; Exhaust (Exhaust removed when upgraded) |
 | Force Field | `Force Field` | 2 | Gain 12 Block; gain +4 (6) Block for each Power card you have |
-| Blizzard ⚠Attack→Skill | `Blizzard` | 1 (0) | Gain 2 (3) temporary Focus this turn for each Frost Orb you have |
+| Blizzard ⚠Attack→Skill | `Blizzard` | 1 (0) | Gain 2 temporary Focus this turn for each Frost Orb you have |
 | Rip and Tear | `Rip and Tear` | 2 (1) | Exhaust all Status cards in your hand and piles; for each card Exhausted, deal 7 damage to a random enemy |
 | Melter ⚠Attack→Skill | `Melter` | 1 (0) | Remove all Artifact and Block from an enemy; apply 2 Weak and 2 Vulnerable; Exhaust |
 | Fusion | `Fusion` | 1 | Channel 1 Plasma; Exhaust (Exhaust removed when upgraded) |
@@ -159,7 +159,7 @@ Rarity-only changes (effect and text untouched, so they are not card replacement
 
 | Card | Vanilla ID | Cost | Effect (upgraded) |
 |---|---|---|---|
-| Path to Victory | `PathToVictory` | 1 | Apply 4 (6) Mark; all enemies with Mark lose additional HP equal to their Mark when attacked; Exhaust |
+| Pressure Points | `PathToVictory` | 1 | Apply 4 (6) Mark; all enemies with Mark lose additional HP equal to their Mark when attacked; Exhaust |
 | Consecrate | `Consecrate` | 1 (0) | Deal 6 damage to ALL enemies; draw 1 card for each enemy hit |
 | Follow-Up | `FollowUp` | 1 | Deal 9 (12) damage; Wrath: cost is reduced to 0 |
 | Perseverance | `Perseverance` | 1 | Retain; enter Calm; whenever this card is Retained, gain 5 (7) Block |
@@ -277,7 +277,7 @@ with those classes after `RelicLibrary.initialize()`, so everything not overridd
 | Prayer Wheel | Elites and BOSSes give one extra card reward group (so a BOSS gives 2 Rare groups) |
 | Golden Eye | At the start of each turn, Scry 3 (on the first turn, before the opening draw); no longer gives other Scry +2 |
 | Thread and Needle | At the start of each turn, gain 2 Plated Armor |
-| Nloth's Gift | Elites drop one extra Rare card reward; no longer increases Rare card odds |
+| N'loth's Gift | Elites drop one extra Rare card reward; no longer increases Rare card odds |
 | Bottled Tornado, Bottled Lightning, Bottled Flame | Original effects unchanged; when rolled in Act 1 or Act 2 they do not consume a pool slot, and can only spawn from Act 3 onward |
 
 <a id="no-act4" name="no-act4"></a>

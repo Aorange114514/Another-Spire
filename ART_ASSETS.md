@@ -3,6 +3,8 @@
 本文件列出所有支持「自由替换」的卡图和能力图标：把文件放进对应目录即可覆盖本模组使用的图像，
 文件名与尺寸见下表。文件缺失时一律回退到原版图像，不会报错。
 
+> badge.png / missing.png（回退图）与 Bite、Perfected Strike 条目**不可自由替换**，不是漏行。
+
 ## 卡图
 
 - 目录：`anotherspirerework/images/cards/`（也接受 `anotherspirerework/images/` 根目录）。
@@ -200,6 +202,7 @@
 | SlyToolsPower | `SlyTools` | `SlyTools / SlyToolsPower` |
 | SpiritShieldPower | `SpiritShield` | `SpiritShield / SpiritShieldPower` |
 | StudyInsightPower | `StudyInsight` | `StudyInsight / StudyInsightPower` |
+| WaveOfTheHandStancePower | `WaveOfTheHandPower` | `WaveOfTheHandPower / WaveOfTheHandStancePower` |
 
 ## 其它图标
 

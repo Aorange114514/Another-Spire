@@ -2,7 +2,7 @@
   "modid": "anotherspirerework",
   "name": "AnotherSpire",
   "author_list": ["AnotherSpire Rework"],
-  "description": "Reworks a large set of vanilla cards and relics.",
+  "description": "!(project.description)",
   "version": "1.0.0",
   "sts_version": "12-18-2022",
   "mts_version": "3.30.0",

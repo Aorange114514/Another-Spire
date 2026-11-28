@@ -4,6 +4,16 @@
 
 # AnotherSpire Rework
 
+## 修复：Ragnarok 伤害残留与牌面恒显 0、毒预览溢出、Sozu 丢弃识别
+
+- Ragnarok：`RagnarokXAction` 曾把 `baseDamage` 永久写回卡实例，污染弃牌堆展示、复制与再打出；现在先保存原值、设置单次打击伤害，并在排队的打击之后用 FIFO 恢复动作还原，力量/虚弱/易伤结算不变。预览由 `energyFor(this.energyOnUse)`（手牌中恒为 0）改为 `energyFor(-1)`，牌面按当前能量显示。
+- `SaturatingMath.poisonPreview`：`int` 累加在接近 `Integer.MAX_VALUE` 时回绕为负，改为 `long` 累加、`fromLong` 饱和返回。
+- Sozu：丢弃识别由「第 2 次 `TopPanel.destroyPotion` 调用」改为按语义区分——只有经过 `AbstractPotion.canDiscard()` 的 `destroyPotion`（丢弃分支）才解锁，喝/扔走 `canUse()` 分支不会解锁，不再依赖调用顺序。
+
+验证：JDK 25 `mvn -B test-compile` 通过（297 源文件）；游戏 JRE 8 运行 `SaturatingMathTest` 通过（30306 项检查，含新增溢出用例）；`PatchContractTest`（游戏 JRE 8）与 `verify.ps1` 通过。Ragnarok 弃牌堆/复制/再打出、Sozu 喝/扔不解锁仍需 JDK 8 构建 + 实机确认。ChooseDeckCardsEffect 已排查、未改。
+
+仍需游戏内验收：Ragnarok 打出后弃牌堆/复制/再打出伤害不残留、牌面随当前能量变化；Sozu 战斗中喝/扔不解锁、主动丢弃才解锁；毒预览大数值不显示负数。
+
 ## 修复：勺子选牌被商店删牌服务吞掉（选中的牌被删除）
 
 - 现象：在「奇怪的勺子」选牌界面点选卡牌后，若没有用界面自己的确认按钮结束选牌（按 ESC / 点商店的「离开」按钮、设置里退出、用重开本层的 mod 切层），这两张牌会被**直接从牌组删除**（扣金币、删牌价 +25、播 `PurgeCardEffect`），而不是去掉「消耗」；读档后商店重开时也会对残留的选牌再播一次删牌动画。星系仪/星盘选牌走同一路径也会被同样吞掉。
@@ -1267,7 +1277,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CheckJar
 
 ### 替换机制
 
-`patches/CardSwapPatch` 在 `CardLibrary.initialize()` 之后重写 `CardLibrary.cards`：把 136 个条目换成
+`patches/CardSwapPatch` 在 `CardLibrary.initialize()` 之后重写 `CardLibrary.cards`：把 147 个条目换成
 `anotherspirerework.cards.<color>.<Name>`，**保留原版 cardID 与原版图片路径**，并带过 `isSeen`。
 游戏所有取卡路径（`CardLibrary.getCardList`、`AbstractDungeon.getCardFromPool`、`initializeStarterDeck`…）
 都读这张表，所以替换一处即全局生效。事件里 `new Bite()` 这类**绕过卡库的直接构造**由 `patches.BitePatch` 单独补丁。
@@ -1514,7 +1524,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CheckJar
 |---|---|---|
 | 纯逻辑回归 | `SaturatingMathTest` | 饱和算术与随机边界，不初始化图形环境 |
 | 补丁契约 | `PatchContractTest`（随 `mvn package` 运行） | 用真实依赖 JAR 校验目标方法、locator、字段与 Instrument 后的字节码 |
-| 资源与打包 | `scripts/verify.ps1 -CheckJar` | JSON、双语键与 `!D!`/`[E]` 词元、136 张唯一卡牌替换、45 件唯一遗物替换、卡图尺寸、JAR 条目 |
+| 资源与打包 | `scripts/verify.ps1 -CheckJar` | JSON、双语键与 `!D!`/`[E]` 词元、147 张唯一卡牌替换、45 件唯一遗物替换、卡图尺寸、JAR 条目 |
 | 真实运行 | ModTheSpire + 游戏内场景 | 补丁组合、动作/UI 时序、卡面观感、存档迁移；**前三层都不能替代它** |
 
 ### 改代码的硬性规则

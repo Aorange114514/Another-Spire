@@ -20,6 +20,10 @@ public final class SaturatingMathTest {
         }
         equal(Integer.MAX_VALUE, SaturatingMath.fromLong(Long.MAX_VALUE));
         equal(Integer.MIN_VALUE, SaturatingMath.fromLong(Long.MIN_VALUE));
+        equal(18, SaturatingMath.poisonPreview(7, 2));
+        equal(Integer.MAX_VALUE, SaturatingMath.poisonPreview(Integer.MAX_VALUE, 1));
+        equal(Integer.MAX_VALUE, SaturatingMath.poisonPreview(Integer.MAX_VALUE, 2));
+        equal(Integer.MAX_VALUE, SaturatingMath.poisonPreview(Integer.MAX_VALUE - 1, 2));
         System.out.println("SaturatingMath: " + checks + " checks passed.");
     }
 

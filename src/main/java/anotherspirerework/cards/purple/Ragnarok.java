@@ -36,7 +36,7 @@ public class Ragnarok extends AbstractCard {
     @Override
     public void applyPowers() {
         int realBaseDamage = this.baseDamage;
-        this.baseDamage = MULTIPLIER * RagnarokXAction.energyFor(this.energyOnUse);
+        this.baseDamage = MULTIPLIER * RagnarokXAction.energyFor(-1);
         super.applyPowers();
         this.baseDamage = realBaseDamage;
         this.isDamageModified = this.damage != this.baseDamage;
