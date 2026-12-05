@@ -9,10 +9,11 @@
 - Ragnarok：`RagnarokXAction` 曾把 `baseDamage` 永久写回卡实例，污染弃牌堆展示、复制与再打出；现在先保存原值、设置单次打击伤害，并在排队的打击之后用 FIFO 恢复动作还原，力量/虚弱/易伤结算不变。预览由 `energyFor(this.energyOnUse)`（手牌中恒为 0）改为 `energyFor(-1)`，牌面按当前能量显示。
 - `SaturatingMath.poisonPreview`：`int` 累加在接近 `Integer.MAX_VALUE` 时回绕为负，改为 `long` 累加、`fromLong` 饱和返回。
 - Sozu：丢弃识别由「第 2 次 `TopPanel.destroyPotion` 调用」改为按语义区分——只有经过 `AbstractPotion.canDiscard()` 的 `destroyPotion`（丢弃分支）才解锁，喝/扔走 `canUse()` 分支不会解锁，不再依赖调用顺序。
+- 模组兼容性：`CardArtLoaderPatch` 新增归属门禁 `owns`，只接管 `anotherspirerework.*` 的卡牌。BaseMod 的 `CustomCard` 构造器把占位名 `status/beta` 写进 `assetUrl`，原先每张外来模组的卡牌都会派生出候选名 `beta` 而命中本模组的 `beta.png`，卡面人像被画成贝塔；现在门禁收在 `texture()` 的第一步（`Face`、复用它的 `BetaFace` 以及 `Popup` 都经由这里取图），其他模组的卡牌保持原版或它们自己的绘制。
 
-验证：JDK 25 `mvn -B test-compile` 通过（297 源文件）；游戏 JRE 8 运行 `SaturatingMathTest` 通过（30306 项检查，含新增溢出用例）；`PatchContractTest`（游戏 JRE 8）与 `verify.ps1` 通过。Ragnarok 弃牌堆/复制/再打出、Sozu 喝/扔不解锁仍需 JDK 8 构建 + 实机确认。ChooseDeckCardsEffect 已排查、未改。
+验证：JDK 25 `mvn -B test-compile` 通过（297 源文件）；游戏 JRE 8 运行 `SaturatingMathTest` 通过（30306 项检查，含新增溢出用例）；`PatchContractTest`（游戏 JRE 8）与 `verify.ps1` 通过。Ragnarok 弃牌堆/复制/再打出、Sozu 喝/扔不解锁仍需 JDK 8 构建 + 实机确认。ChooseDeckCardsEffect 已排查、未改。模组兼容性修复另经 JDK 8 执行 `..\scripts\build.cmd` 通过（`mvn -B clean package`：297 个源文件、148 个补丁目标，`PatchContractTest` 新增的归属判断与 `texture()` 首条调用、`BetaFace` 转发断言全绿；`verify.ps1 -CheckJar` 通过，147 唯一替换），并单独跑 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1` 通过。
 
-仍需游戏内验收：Ragnarok 打出后弃牌堆/复制/再打出伤害不残留、牌面随当前能量变化；Sozu 战斗中喝/扔不解锁、主动丢弃才解锁；毒预览大数值不显示负数。
+仍需游戏内验收：Ragnarok 打出后弃牌堆/复制/再打出伤害不残留、牌面随当前能量变化；Sozu 战斗中喝/扔不解锁、主动丢弃才解锁；毒预览大数值不显示负数；与新增卡牌的模组同时加载时，那些模组的卡牌显示各自卡图、本模组卡图不受影响（原版卡图与放大视图都要看）。
 
 ## 修复：勺子选牌被商店删牌服务吞掉（选中的牌被删除）
 

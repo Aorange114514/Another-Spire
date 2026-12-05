@@ -35,6 +35,9 @@ import java.util.Map;
  * big image is used for the card face as well when the small one is missing (and the other way
  * around in the zoomed view), because both are the same picture at the same position. The image is
  * sampled as a whole, so a 2x file simply scales down on the face.
+ *
+ * <p>Only this mod's own cards are taken over. Every other mod's cards keep the base game's or their
+ * own portrait, even when a file happens to be named after one of them.
  */
 public class CardArtLoaderPatch {
     /** Where card images may be dropped, the mod's own sub folder first. */
@@ -56,12 +59,28 @@ public class CardArtLoaderPatch {
         return candidateNames(card.cardID, card.assetUrl);
     }
 
+    /** Own cards only: another mod's card must keep its own portrait. */
+    public static boolean owns(String className) {
+        return className != null && className.startsWith("anotherspirerework.");
+    }
+
+    /**
+     * A {@code CustomCard} of another mod carries {@code status/beta} as its asset URL, which would
+     * derive the name {@code beta} and hit this mod's own {@code beta.png}, so the class decides.
+     */
+    public static boolean owns(AbstractCard card) {
+        return card != null && owns(card.getClass().getName());
+    }
+
     /**
      * Looks up the image and picks the best match: the smallest file for the card face and the
      * largest for the zoomed view, so having both a 1x and a 2x file always uses each on the
      * surface it was made for. Only one of the two sizes is enough on its own.
      */
     private static Texture texture(AbstractCard card, boolean preferLarge) {
+        if (!owns(card)) {
+            return null;
+        }
         Texture best = null;
         for (String suffix : new String[]{"", "_p"}) {
             for (String folder : FOLDERS) {

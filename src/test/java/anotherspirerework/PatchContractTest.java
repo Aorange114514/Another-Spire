@@ -467,6 +467,52 @@ public class PatchContractTest {
         require(anotherspirerework.patches.CardArtLoaderPatch
                 .candidateNames("Core Surge", "blue/attack/core_surge").contains("core_surge"),
                 "Core Surge art must resolve to core_surge.png");
+        // Another mod's CustomCard always carries "status/beta" as its asset URL, which derives the
+        // name "beta" and would otherwise hit this mod's own beta.png on every foreign card.
+        require(anotherspirerework.patches.CardArtLoaderPatch
+                .candidateNames("Some Mod Card", "status/beta").contains("beta"),
+                "A foreign card must derive beta, which is why the ownership gate is needed");
+        require(anotherspirerework.patches.CardArtLoaderPatch
+                .owns("anotherspirerework.cards.colorless.Beta"), "Own cards must be taken over");
+        require(!anotherspirerework.patches.CardArtLoaderPatch.owns((String) null),
+                "A missing class is not ours");
+        require(!anotherspirerework.patches.CardArtLoaderPatch.owns("basemod.abstracts.CustomCard"),
+                "A BaseMod card class is not ours");
+        require(!anotherspirerework.patches.CardArtLoaderPatch
+                        .owns("com.megacrit.cardcrawl.cards.tempCards.Beta"),
+                "A vanilla card is not ours");
+        // The gate sits inside texture(), so every drawing entry point inherits it, and it has to run
+        // first: a gate after the lookup, or one handed the card ID, would let a foreign card
+        // through. A method name alone cannot tell those apart, so this reads the instruction.
+        java.util.List<String[]> artCalls = calls(pool, "anotherspirerework.patches.CardArtLoaderPatch", "texture");
+        require(!artCalls.isEmpty(), "The card art lookup makes no calls at all");
+        String[] artGate = artCalls.get(0);
+        require(artGate[0].equals(String.valueOf(javassist.bytecode.Opcode.INVOKESTATIC))
+                        && artGate[1].equals("anotherspirerework.patches.CardArtLoaderPatch")
+                        && artGate[2].equals("owns")
+                        && artGate[3].equals("(Lcom/megacrit/cardcrawl/cards/AbstractCard;)Z"),
+                "The ownership gate must be texture()'s first call: " + java.util.Arrays.toString(artGate));
+        int firstLoad = -1;
+        for (int i = 0; i < artCalls.size(); i++) {
+            String called = artCalls.get(i)[2];
+            if (called.equals("load") || called.equals("internal") || called.equals("exists")) {
+                firstLoad = i;
+                break;
+            }
+        }
+        require(firstLoad > 0, "No image may be looked up before the ownership gate");
+        // Beta art is drawn by the same routine; a silent regression here would leave the beta
+        // portrait behind while the card face still works.
+        java.util.List<String[]> betaCalls = calls(pool, "anotherspirerework.patches.CardArtLoaderPatch$BetaFace", "before");
+        require(!betaCalls.isEmpty(), "Beta art must forward to the card face");
+        String[] forwarded = betaCalls.get(0);
+        require((forwarded[0].equals(String.valueOf(javassist.bytecode.Opcode.INVOKESTATIC))
+                        || forwarded[0].equals(String.valueOf(javassist.bytecode.Opcode.INVOKEVIRTUAL)))
+                        && forwarded[1].equals("anotherspirerework.patches.CardArtLoaderPatch$Face")
+                        && forwarded[2].equals("before")
+                        && forwarded[3].equals("(Lcom/megacrit/cardcrawl/cards/AbstractCard;"
+                        + "Lcom/badlogic/gdx/graphics/g2d/SpriteBatch;)Lcom/evacipated/cardcrawl/modthespire/lib/SpireReturn;"),
+                "Beta art must forward to Face.before: " + java.util.Arrays.toString(forwarded));
 
         // Exhaust text: both the Chinese and the English spelling have to disappear.
         require(anotherspirerework.util.RelicChecks
@@ -1262,6 +1308,35 @@ public class PatchContractTest {
         });
         for (String call : expected) require(calls.contains(call), "Missing content contract: " + name + "." + method + " -> " + call);
         type.toBytecode();
+    }
+
+    /**
+     * The calls a method makes, in instruction order, as {opcode, owner, name, descriptor}. The
+     * ownership gate is a call whose argument type and position decide whether it works, and
+     * requireCalls only compares names, so the card art checks read the instruction instead.
+     */
+    private static java.util.List<String[]> calls(ClassPool pool, String name, String method) throws Exception {
+        CtClass type = pool.get(name);
+        javassist.bytecode.MethodInfo info = type.getDeclaredMethod(method).getMethodInfo2();
+        javassist.bytecode.CodeAttribute code = info.getCodeAttribute();
+        javassist.bytecode.ConstPool constants = info.getConstPool();
+        java.util.List<String[]> found = new java.util.ArrayList<>();
+        javassist.bytecode.CodeIterator iterator = code.iterator();
+        while (iterator.hasNext()) {
+            int position = iterator.next();
+            int opcode = iterator.byteAt(position);
+            if (opcode != javassist.bytecode.Opcode.INVOKESTATIC
+                    && opcode != javassist.bytecode.Opcode.INVOKEVIRTUAL
+                    && opcode != javassist.bytecode.Opcode.INVOKESPECIAL) {
+                continue;
+            }
+            int reference = iterator.u16bitAt(position + 1);
+            found.add(new String[]{String.valueOf(opcode),
+                    constants.getMethodrefClassName(reference),
+                    constants.getMethodrefName(reference),
+                    constants.getMethodrefType(reference)});
+        }
+        return found;
     }
 
     private static void turnRelicRegression(ClassPool pool) throws Exception {
