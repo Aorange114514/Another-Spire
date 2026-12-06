@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.megacrit.cardcrawl.cards.AbstractCard;
@@ -15,6 +16,9 @@ import com.megacrit.cardcrawl.cards.purple.Conclude;
  */
 public class CardRarityPatch {
     static void makeCommon(AbstractCard card) {
+        if (!Config.cards()) {
+            return;
+        }
         card.rarity = AbstractCard.CardRarity.COMMON;
     }
 

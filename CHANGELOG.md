@@ -4,6 +4,18 @@
 
 # AnotherSpire Rework
 
+## 涅奥开局改为遗物、模组配置开关与既有实现门控
+
+- 涅奥遗物：涅奥的开局选项不再当场结算，改为发放 `anotherspirerework:neow_*` 遗物（21 件：17 正面 + 4 负面），由遗物在拾起时结算一次；`patches/NeowRewardPatch` 整段接管 `NeowReward.activate`（先负面后正面、补写原版方法自带的 `metricData.addNeowData`），`relics/neow/NeowRelicCatalog` 的工厂表是 id、图标与文案键的唯一来源，遗物 `onEquip()` 为 `final` 且只转发 `apply()`（异常就地吞掉，否则 `NeowEvent.waitingToSave` 不置位、整局不存 `POST_NEOW`）。保留原版的 `THREE_ENEMY_KILL`（涅奥的哀叹）与 `BOSS_RELIC`（换 Boss 遗物）；每日挑战与试炼整项跳过。开屏统一走 `effects/ChooseDeckCardsEffect.openNow`，在遗物入栏的同一帧打开（`start()` 的 0.4 秒延迟留给商店/宝箱里的勺子、星系仪、星盘）。
+- 配置开关：新增 `config/Config`（7 个 `boolean` 键，`SpireConfig("anotherspirerework", "config")`，首开逐键播种 `true`，读盘失败按全开）与 `config/ConfigPanel`（Mods 列表里的 Config 面板，顶部固定「改动需重启游戏生效」）；配置在启动期（`AnotherSpireRework` 构造器，早于两次替换）读成 `boolean` 快照，`get()`、7 个 getter 与 `content()` 只读快照，`set()` 只写文件并 `save()`、不动快照，所以面板改动下一次启动才生效；面板显示的开关状态取磁盘现值（`Config.stored`），不是快照。
+- 门控改造：8 组开关（`cards`、`relics`、`neow`、`bugFixes`、`caps`、`shopPrice`、`actFourBlock`，以及派生项 `content() = cards() || relics()`）门控 52 个源码文件；有返回值的 Postfix 返回原值，`SpireReturn` 型 Prefix 返回 `SpireReturn.Continue()`。仪器补丁与被注入的字段/枚举在装载期就固定、运行期关不掉，所以开关要么写进被改写的表达式，要么让被调用的助手返回原版答案。替换表一个字未动，仍是 147 张卡与 45 件遗物。
+- 门禁：`scripts/verify.ps1` 新增 8 组开关的文件白名单（52 个文件，缺 `Config.<key>()` 即失败；主类一处同时要求 `relics`/`cards`/`content` 三个键，单列为多键文件）与 21 件涅奥遗物的 id/工厂/双语 `RelicStrings`/药水奖励副标题断言；`PatchContractTest.switchGatingRegression()` 逐个开关校验编译后的门控调用（含三个只存在于替换串里的判定、就地改写的卡牌补丁、快照读取，以及面板用的磁盘现值读取），`PatchContractTest.neowRelicRegression()` 校验 21 个 id、工厂表与 17 + 4 的选项表。
+- 终审修复（只修缺陷，开态行为不变）：`ConfigPanel.onCreate` 加重入守卫——BaseMod 的 `ModBadge` 每次点徽章都再调一次 `ModPanel.onCreate`，而它只用 `created` 守住自己的回调，子类加的控件会 8→16→24 叠加；`Config` 改为启动快照（见上），修掉「面板关掉开关后同一次会话里内容已替换、运行期门控却立刻失效」的半关状态；`verify.ps1` 的 `cards` 组从 1 个文件补到 12 个（Bite、Burn 虚无、卡图/能力图加载、稀有度、能量消耗、消耗记录、疾风连击、免费技能牌、充能球记录、完美打击、能力图），主类单列为多键文件；4 件「三选一」涅奥遗物在 `reward == null`（读档时 `makeCopy` 出来的原型副本）时只 `flash()`，不再静默 NPE；`getString` 改为只认 `true` / `false` 的白名单解析，其余按开并记 WARN（原先 `Boolean.parseBoolean` 会把 `cards=maybe` 读成关）。
+
+验证：`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1` 通过（双语 JSON 字段与词元、147 张唯一卡牌替换、45 件唯一遗物替换、21 件涅奥遗物、8 组开关的 52 个门控文件）。JDK 8 执行 `..\scripts\build.cmd` 通过（`mvn -B clean package`：325 个源文件、149 个补丁目标，`PatchContractTest` 与 30306 项算术检查全绿；`verify.ps1 -CheckJar` 通过，147 唯一替换，jar 4.00 MB）。负向验证：临时去掉 `BitePatch` 的 `cards()` 门控，`verify.ps1` 报 `patches\BitePatch.java must gate on Config.cards()`、`PatchContractTest` 报 `BitePatch$UsePatch.Prefix -> cards`；临时去掉主类 `relics()` 门控，分别报 `AnotherSpireRework.java must gate on Config.relics()` 与 `receivePostDungeonUpdate -> relics`；两处都按 SHA256 逐字节恢复。
+
+仍需游戏内验收：涅奥的选项各选一次——正面遗物入栏即结算（金币、最大生命、三选一、删牌/升级/变化的开屏、三瓶药水的奖励界面），负面遗物先扣代价且不双扣，每日挑战与试炼仍是原版；面板 7 个开关逐个关掉后重启，卡牌/遗物替换、涅奥选项、上限钳制、商店定价、第四幕遗物池分别回到原版；两个总开关都关时奇巧、小刀、印记、残虐天性与洗牌触发一起失效。另外反复点开/关闭徽章面板，控件不叠加（仍是 1 行说明 + 7 个开关），面板显示的是配置文件里的现值；关掉任一开关但不重启时，同一次会话里该开关的效果不变（重启后才变）。
+
 ## 修复：Ragnarok 伤害残留与牌面恒显 0、毒预览溢出、Sozu 丢弃识别
 
 - Ragnarok：`RagnarokXAction` 曾把 `baseDamage` 永久写回卡实例，污染弃牌堆展示、复制与再打出；现在先保存原值、设置单次打击伤害，并在排队的打击之后用 FIFO 恢复动作还原，力量/虚弱/易伤结算不变。预览由 `energyFor(this.energyOnUse)`（手牌中恒为 0）改为 `energyFor(-1)`，牌面按当前能量显示。
@@ -1341,6 +1353,56 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CheckJar
 需求中以 `#` 标注的补充说明（生成条件、隐藏效果等）不进描述文本。
 不进第四幕的 27 件清单见 [README.md](README.md) §2。
 
+### 配置开关与涅奥遗物
+
+**开关**（`config/Config`）：7 个键 `cards`、`relics`、`neow`、`bugFixes`、`caps`、`shopPrice`、`actFourBlock`，
+`SpireConfig("anotherspirerework", "config")` → `<启动器配置目录>/anotherspirerework/config.properties`
+（Windows `%LOCALAPPDATA%\ModTheSpire\`）。`SpireConfig.getBool` 就是 `Boolean.parseBoolean(getString(key))`，
+**缺键返回 false、无法解析的值也一律 false**，所以值不由它来判：`load()` 第一次打开文件时逐键播种 `true` 并
+`save()`，随后把每个键读成 `boolean` **快照**——只认 `true` / `false`（忽略大小写与首尾空白），其它按开并记 WARN；
+读盘失败记 WARN 并按全开，绝不因配置崩启动。`get()`、7 个 getter 与 `content()` **只读快照**（抽牌、每帧的
+`receivePostDungeonUpdate`、`ShuffleTriggerPatch.flush` 因此不碰文件），`set()` 只写 `SpireConfig` 并 `save()`、
+**不动快照**，所以「面板改完 → 本次会话行为不变 → 下次启动才生效」这条承诺才成立。快照在 `AnotherSpireRework`
+构造器里读一次，早于 `CardLibrary.initialize` / `RelicLibrary.initialize`。面板（`config/ConfigPanel`，UIStrings 键
+`${modID}:ModConfig`：`TEXT[0]` 是固定的重启行、其余 7 项是开关标签，tooltip 在 `EXTRA_TEXT`）的开关状态取
+**磁盘现值** `Config.stored(key)`——打开面板看到的就是重启后会读到的值，而不是快照；`onCreate` 另有重入守卫
+（`built` 字段）：BaseMod 的 `ModBadge.receivePreUpdate` 每次点徽章都调 `ModPanel.onCreate`，而 `ModPanel.onCreate`
+只用 `created` 守住自己的 create 回调，不守子类加的控件。
+
+**派生开关**：`Config.content()` = `cards() || relics()`，不是独立键。奇巧、小刀四件套、印记、残虐天性、洗牌触发
+与卡牌和遗物两端都绑定（卡牌给出机制，遗物发放小刀、触发洗牌），所以勾选任一总开关即自动开启，两项都关才关；
+商店与心脏层的遗物生成仍只看 `relics()` / `actFourBlock()`。归属只有三种口径：纯卡牌入口（替换表、卡图与图标
+加载、稀有度、完美打击、噬咬、灼伤、疾风连击、四个计数补丁）挂 `cards()`；纯遗物规则（替换表、商店与品级池、
+`RelicChecks`、各遗物类内钩子、勺子的存档字段）挂 `relics()`；`content()` 只含上面那五个机制与洗牌触发。权威
+名单是 `scripts/verify.ps1` 的 `$gated` 分组，文档里不另抄一份。
+
+**涅奥遗物**（`relics/neow/`）：21 件（17 正面 + 4 负面）。`NeowRelicCatalog` 的 `localId → Supplier` 工厂表是
+id、图标路径（`images/relics/neow/<localId>.png`，128×128，缺图回退同目录的 `placeholder.png`）与文案键的唯一来源；
+`registerAll()` 在 `receivePostInitialize` 里**无条件**注册——先开后关的存档读档时要按 id 找到原型，跳过注册会拿到
+`null`，代价是图鉴 SPECIAL 区留着 21 件此刻拿不到的遗物。`AbstractNeowRelic.onEquip()` 是 `final` 且只转发
+`apply()` 并吞掉 `RuntimeException`：调用链是
+`NeowEvent.update → buttonEffect → spawnRelicAndObtain → obtain → onEquip`，异常逃出去 `NeowEvent.waitingToSave`
+就永远不置位。`NeowRelicGrant` 把「构建」与「发放」分成两步——先建好整项的所有遗物再 `spawn`，中途失败不会出现
+「代价已发、收益交还原版」的双扣；百分比也在这里取整一次（`hpBonus = (int)(maxHealth * 0.1F)`，`+20%` 是它的两倍，
+`PERCENT_DAMAGE` 为 `currentHealth / 10 * 3`）。要发原版遗物只能排 `AbstractDungeon.overlayMenu.relicQueue`：
+`onEquip` 正跑在 `OverlayMenu` 遍历 `player.relics` 的循环里，当场加会抛 `ConcurrentModificationException`。
+
+**`patches/NeowRewardPatch`**：原版 `NeowReward.activate()` 没有可用的钩子（选项就地结算），所以整段前缀接管：
+`Config.neow()` → 每日挑战/试炼 → `covers(type, drawback)` 三道门，任一 miss 都 `SpireReturn.Continue()`
+（替换半项比不替换更糟）；`VANILLA_TYPES` 放行涅奥的哀叹与 Boss 遗物交换；接管后必须补写原版方法末尾的
+`metricData.addNeowData`。
+
+**开屏**：`effects.ChooseDeckCardsEffect` 有 8 个 `Choice`：`REMOVE_EXHAUST`、`ADD_TO_DECK`、`ADD_ANY_COLOR`
+（勺子、星系仪、星盘用「任意张数」网格）与 `REMOVE_ONE`、`REMOVE_TWO`、`UPGRADE_ONE`、`TRANSFORM_ONE`、
+`TRANSFORM_TWO`（原版涅奥的删牌/升级/变化网格，固定张数）。`start(...)` 延迟 `OPEN_DELAY = 0.4F` 秒再开屏，
+`openNow(...)` 在调用它的那一帧就开屏并直接返回是否开成——涅奥选项必须走后者：事件在选项结算后立刻显示「继续」
+按钮，延后的网格会落到地图后面。两者开的不是同一个重载：`openNow` 用 7 参
+`gridSelectScreen.open(group, numCards, tipMsg, forUpgrade, forTransform, canCancel, forPurge)`——`forUpgrade`
+只在 `UPGRADE_ONE` 为真、`forTransform` 只在 `TRANSFORM_ONE`、`canCancel` 恒 `false`、`forPurge` 只在
+`REMOVE_ONE`（原版自己就有"删 1 走净化样式、删 2 不走"的不一致，照抄不修正）；`start` 那条老入口仍用 4 参
+`open(group, numCards, true, message)`，它会把 `anyNumber` 置真，只服务星盘/星系仪/勺子的"任意张"，不能拿来开
+固定张数。
+
 ### 其它机制实现
 
 - **无色选牌加「跳过」**：`ColorlessSkipPatch` 给 `CardRewardScreen.customCombatOpen` 打开跳过硬开关，
@@ -1384,6 +1446,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CheckJar
 | `src/main/java/anotherspirerework/cards/<color>/` | 按颜色组织的卡牌实现 |
 | `src/main/java/anotherspirerework/relics/` | 每件重做遗物的实现与所属补丁 |
 | `src/main/java/anotherspirerework/patches/` | 原版方法补丁、替换注册和注入字段 |
+| `src/main/java/anotherspirerework/config/` | 模组自身开关（`Config`）与 Mods 列表里的 Config 面板（`ConfigPanel`） |
 | `src/main/java/anotherspirerework/actions/` / `effects/` | 战斗动作 / 跨房间或界面效果 |
 | `src/main/java/anotherspirerework/powers/` | 能力及洗牌监听接口 |
 | `src/main/java/anotherspirerework/util/` | 可复用的本地化、标记、存档和计算助手 |
@@ -1419,8 +1482,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CheckJar
 | `tick()` | 每帧兜底（由 `receivePostDungeonUpdate` 调用），处理"抽牌先结束、动画还没播完"的路径 |
 | `flush(AbstractGameAction)` | 包级；三步洗牌流程结束、动画结束且无界面时触发，并把被中断抽牌的剩余张数放回队首 |
 
-选牌界面 `effects.ChooseDeckCardsEffect`：`start(Choice, String message, int maxCards)`、`browsingCards()`、
-`busyScreen()`、`settle()`、`exhaustChoices()`、`forget()`、`enum Choice { REMOVE_EXHAUST, ADD_TO_DECK, ADD_ANY_COLOR }`。
+选牌界面 `effects.ChooseDeckCardsEffect`：`start(Choice, String message, int maxCards)`、`openNow(Choice, String message, int maxCards)`、
+`browsingCards()`、`busyScreen()`、`settle()`、`exhaustChoices()`、`forget()`、
+`enum Choice { REMOVE_EXHAUST, ADD_TO_DECK, ADD_ANY_COLOR, REMOVE_ONE, REMOVE_TWO, UPGRADE_ONE, TRANSFORM_ONE, TRANSFORM_TWO }`。
 它挂在 `AbstractDungeon.effectList` 而**不是**战斗 Action：`GameActionManager.addToBottom` 只在战斗房间接收动作，
 商店/宝箱拾取时会被直接丢弃。选牌一关闭就由 `SettleOnClose`（`AbstractDungeon.closeCurrentScreen` 前缀）结算并清空
 共享的 `selectedCards`，不把这份选牌留给下一帧的 `ShopRoom.updatePurge()`/`ShopScreen.updatePurge()`；`busyScreen()`
@@ -1525,7 +1589,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CheckJar
 |---|---|---|
 | 纯逻辑回归 | `SaturatingMathTest` | 饱和算术与随机边界，不初始化图形环境 |
 | 补丁契约 | `PatchContractTest`（随 `mvn package` 运行） | 用真实依赖 JAR 校验目标方法、locator、字段与 Instrument 后的字节码 |
-| 资源与打包 | `scripts/verify.ps1 -CheckJar` | JSON、双语键与 `!D!`/`[E]` 词元、147 张唯一卡牌替换、45 件唯一遗物替换、卡图尺寸、JAR 条目 |
+| 资源与打包 | `scripts/verify.ps1 -CheckJar` | JSON、双语键与 `!D!`/`[E]` 词元、147 张唯一卡牌替换、45 件唯一遗物替换、21 件涅奥遗物、8 组开关的 52 个门控文件、卡图尺寸、JAR 条目 |
 | 真实运行 | ModTheSpire + 游戏内场景 | 补丁组合、动作/UI 时序、卡面观感、存档迁移；**前三层都不能替代它** |
 
 ### 改代码的硬性规则
@@ -1559,6 +1623,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CheckJar
     战斗中新造的副本、升级等），写一次就会丢。虚无走幂等的 `util.EtherealMark`，奇巧走 `util.SlyMark`，并在
     `AbstractCard.initializeDescription` 前缀里补齐（`relics.FrozenEye$Description`、`patches.SlyPatch$Description`）；给牌组里的牌只加文本、
     不置标记，战斗结束再还原（`FrozenEye.onVictory`）。
+14. **凡挂在重做内容上的钩子都要门控，并进 `verify.ps1` 的白名单**：白名单按 8 组开关（`cards`、`relics`、`neow`、
+    `bugFixes`、`caps`、`shopPrice`、`actFourBlock`、`content`）维护 52 个文件，名单里的文件必须出现
+    `Config.<key>()`；主类 `AnotherSpireRework.java` 单列在多键表 `$gatedMany` 里（`relics`、`cards`、`content`
+    三个键都要有）。新增遗物的钩子时把它的文件加进 `relics` 组，新增就地改写的卡牌补丁加进 `cards` 组，否则门禁
+    失败。不进白名单只代表门禁不检查，漏了门控的钩子会在玩家关掉开关后继续作用于原版对象
+    （`PatchContractTest.switchGatingRegression()` 校验编译后的调用）。
+15. **`@SpireInstrumentPatch`（字节码改写）与 `@SpireEnum` / `SpireField` 在装载期就固定，运行期关不掉**：
+    给这类入口加开关，要么把判断写进被改写的表达式（`Config.x() && $proceed(...)`），要么让被调用的本模组助手
+    在关闭时返回原版答案（`util.RelicChecks.ignoreHasRelic` 等）；`SpirePatch.CLASS` 的字段与 `@SpireEnum` 常量
+    无法条件化，只能常开（`SlyFieldPatch`、`SpoonFieldPatch`、`OmegaRewardTypePatch`）。
 
 ### 已知取舍
 
@@ -1585,3 +1659,48 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify.ps1 -CheckJar
   这是原版唯一一处绕过 `RelicLibrary.getRelic` 的遗物构造。
 - **残虐天性**的翻倍只作用于敌人的**普通伤害**；敌人身上的虚弱/易伤层数本身不变，改的是它们生效的比例。
   该 power 的 `amount` 固定为 `-1`，buff 图标不画数字；多张仍只留一个图标，`active()` 只看 ID。
+- **涅奥开关关掉后 21 件遗物仍注册**：`Config.neow()` 只决定是否接管 `NeowReward.activate`，遗物照常进
+  `RelicLibrary`；跳过注册会让「先开后关」的存档读档时按 id 取到 `null`，代价是图鉴 SPECIAL 区留着这 21 件。
+  另：涅奥的网格开着时崩溃/强退/换房间，遗物已进遗物栏但效果没结算，`AbandonedPickPatch` 只清状态、不会重开屏，
+  接受这一损失（开局一次性内容，重开一局成本极低）。
+- **接管后原版 `NeowReward.activated` 永远不置 true**：`NeowRewardPatch` 整段接管 `activate()`，`NeowEvent` 也从不
+  读这个字段，所以 `NeowReward.update()` 的网格分支不会二次结算——这是**对的**，不要"顺手修好"它：把它置 true 会让
+  已经结算过的选项再结算一次（正面双发、负面双扣）。
+- **「三选一」涅奥遗物没有绑定 option 时只闪一下**：`neow_pos_choice`、`neow_pos_choice_rare`、
+  `neow_pos_choice_colorless`、`neow_pos_choice_colorless_rare` 四件靠 `NeowRelicGrant.RewardAware` 拿到持有原版随机
+  逻辑的 `NeowReward`；读档时 `makeCopy` 出来的原型副本没有它，`apply()` 见 `reward == null` 就 `flash()` 返回，
+  不再抛 NPE（`onEquip` 会吞掉异常，所以原来只是静默无效）。这类副本本身不会被发放，正常开局不受影响。
+
+#### 开关关不掉的部分（如实清单）
+
+关掉开关**不等于**这些痕迹消失。下面按现状记账；它们不是待修的 bug，改之前先对照 `AGENTS.md` 的门控硬规则。
+
+- **装载期注入的常量与字段**：`@SpireEnum`（`OmegaRewardTypePatch`）与两处 `SpirePatch.CLASS` 字段
+  （`SlyFieldPatch`、`SpoonFieldPatch`）由 MTS 在装载时写进原版类，运行期撤不掉；它们没有外部表现，但"读这两个
+  布尔字段先判内容"（`SlyMark.isSly`、`SpoonFieldPatch.REMOVED`）这条约定要一直维持。补丁本身也是装载期施加的：
+  关开关是让被施加的代码走原版分支，不是卸载补丁。
+- **四个存档字段照注册、照写盘**：`BaseMod.addSaveField` 的 `EliteKills`、`TurnRelicStatsV1`、`SpoonNoExhaust`、
+  `SneckoHandV1` 无条件注册，`onSave` 也不判开关，只有 `onLoad` 在关掉后不再应用。"关 = 原版"只对本模组自己的
+  代码成立：别的模组（包括将来与 compact-lib 并存时它的前缀）不在此保证内。
+- **`AbandonedPickPatch` 故意常开**：它是选牌基建的整局兜底（`AbstractDungeon.reset` 之后清空共享
+  `selectedCards` 并 `forget()`），不归「原版 bug 修复」开关——那一项实际只控 4 个补丁
+  （`RetainedCardFadeInPatch`、`SmoothReturnToHandPatch`、`ColorlessSkipPatch`、`IndignationStancePatch`）。
+- **空转钩子还在跑**：`PlayShivsFromExhaustAction$ContinueReplay`（`continuations` 表只由本模组 action 填）、
+  `ChooseDeckCardsEffect$SettleOnClose`（`showing == null` 直接返回）、`StrangeSpoon$Description` / `$Copies`
+  （按 `REMOVED` 标记 / `removed()` 结构比较，正常局里没有标记的牌就什么都不做）、`BustedCrown$PostCombatSave`（`roll != null && roll.shown()` 才回卷，`roll` 只由被
+  门控的 `CrownRewards` 设置）、`ShuffleTriggerPatch` 的 `Empty` / `All` / `HandOnDeck` / `FinalShuffle`（只置包内
+  flag，真正触发在 `flush()` 里判 `content()`）、`SlyPatch$EndTurn` / `$NewTurn`（置/清 `SlyPlayAction` 的中断
+  标记，队列空时无意义）、`NoBlockCapPatch` 的 `Prefix` / `Insert` 与 `NoPowerCapPatch` 的各 `Prefix`（只把原值记进
+  静态字段，写回全在判 `caps()` 的 `Postfix` / `restore()` 里）。没有外部行为，但每个相关事件里都还在执行。
+- **文件级白名单只证明"提到了开关"**：`scripts/verify.ps1` 的 `$gated` 只断言这些文件里出现过
+  `Config.<key>()`，不证明每一处该门控的地方都门控了——同一文件里删掉其中一处，脚本仍然绿。
+  `PatchContractTest` 的 `requireCalls` 会核对编译后的调用，但只覆盖它列出来的那些方法。真正的兜底是
+  `AGENTS.md` 那条硬规则（挂在重做内容上的钩子都要门控并进白名单）。
+- **传递式门控的类不算漏加**：`BlackBlood` 的伤害钩子靠 `relic instanceof anotherspirerework.relics.BlackBlood`
+  生效（遗物不替换时恒假）；四个 X 费 action（`WhirlwindXAction`、`MultiCastXAction`、`BouncingFlaskXAction`、
+  `RagnarokXAction`）里的 `hasRelic("Chemical X")` 是原版逻辑，而这些 action 只有模组卡牌才会构造。它们自身没有
+  `Config`、也不在白名单里，不要"顺手补门控"。
+- **套娃的抽牌跟着洗牌触发走**：`Matryoshka.drawOnShuffle` 自己也不判开关，上游是 `ShuffleTriggerPatch.flush()`
+  的 `content()`（= `cards() || relics()`），所以只有两个总开关都关才停；只关遗物、留着卡牌时，原版套娃的开箱
+  遗物与本模组的"洗牌抽一张"会同时存在。这是 `content()` 双开关口径的直接后果，要让套娃单独判 `relics()`
+  就得先改洗牌触发的分工。

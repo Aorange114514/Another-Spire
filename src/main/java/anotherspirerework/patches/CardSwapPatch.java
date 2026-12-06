@@ -148,6 +148,7 @@ import anotherspirerework.cards.red.ThunderClap;
 import anotherspirerework.cards.red.Uppercut;
 import anotherspirerework.cards.red.Whirlwind;
 import anotherspirerework.cards.red.WildStrike;
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 
@@ -165,6 +166,9 @@ import com.megacrit.cardcrawl.helpers.CardLibrary;
 public class CardSwapPatch {
     @SpirePostfixPatch
     public static void Postfix() {
+        if (!Config.cards()) {
+            return;
+        }
         for (AbstractCard card : replacements()) {
             swap(card);
         }

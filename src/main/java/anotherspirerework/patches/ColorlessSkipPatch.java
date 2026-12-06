@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import basemod.ReflectionHacks;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -19,6 +20,9 @@ public class ColorlessSkipPatch {
     public static class AlwaysSkippable {
         @SpirePostfixPatch
         public static void after(CardRewardScreen __instance) {
+            if (!Config.bugFixes()) {
+                return;
+            }
             ReflectionHacks.setPrivate(__instance, CardRewardScreen.class, "skippable", true);
             SkipCardButton skipButton = ReflectionHacks.getPrivate(__instance, CardRewardScreen.class, "skipButton");
             if (skipButton != null) {

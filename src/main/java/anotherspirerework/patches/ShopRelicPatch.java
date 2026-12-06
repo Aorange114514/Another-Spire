@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.relics.KeepInPool;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePrefixPatch;
@@ -88,6 +89,9 @@ public class ShopRelicPatch {
     public static class Front {
         @SpirePrefixPatch
         public static SpireReturn<String> before(AbstractRelic.RelicTier tier) {
+            if (!Config.relics()) {
+                return SpireReturn.Continue();
+            }
             return select(tier, false);
         }
     }
@@ -96,6 +100,9 @@ public class ShopRelicPatch {
     public static class Back {
         @SpirePrefixPatch
         public static SpireReturn<String> before(AbstractRelic.RelicTier tier) {
+            if (!Config.relics()) {
+                return SpireReturn.Continue();
+            }
             return select(tier, true);
         }
     }

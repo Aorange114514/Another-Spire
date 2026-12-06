@@ -1,6 +1,7 @@
 package anotherspirerework.patches;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.LineFinder;
 import com.evacipated.cardcrawl.modthespire.lib.Matcher;
 import com.evacipated.cardcrawl.modthespire.lib.SpireInsertLocator;
@@ -48,6 +49,9 @@ public class NoBlockCapPatch {
 
     @SpirePostfixPatch
     public static void Postfix(AbstractCreature __instance) {
+        if (!Config.caps()) {
+            return;
+        }
         if (__instance.currentBlock == CAP && uncapped > CAP) {
             __instance.currentBlock = uncapped;
         }

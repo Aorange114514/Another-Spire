@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.util.SaturatingMath;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -59,6 +60,9 @@ public class NoPowerCapPatch {
 
     /** Undoes the clamp when the base game actually hit it, and refreshes the power tooltip. */
     private static void restore(AbstractPower power, int cap) {
+        if (!Config.caps()) {
+            return;
+        }
         if (power.amount != wanted && (power.amount == cap || power.amount == -cap)) {
             power.amount = wanted;
             power.updateDescription();
@@ -81,6 +85,9 @@ public class NoPowerCapPatch {
 
         @SpirePostfixPatch
         public static void Postfix(AbstractPower __instance) {
+            if (!Config.caps()) {
+                return;
+            }
             boolean overflowed = stackedDelta > 0
                     ? __instance.amount < stackedBefore
                     : stackedDelta < 0 && __instance.amount > stackedBefore;

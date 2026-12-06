@@ -10,5 +10,26 @@
   },
   "${modID}:AlphaDiscard": {
     "TEXT": ["Choose a Card to Put into Your Hand and Retain.", "Choose ", " Cards to Put into Your Hand and Retain."]
+  },
+  "${modID}:ModConfig": {
+    "TEXT": [
+      "Changes apply after restarting the game.",
+      "Card replacements",
+      "Relic replacements",
+      "Neow starting options give relics",
+      "Vanilla bug fixes",
+      "Stat caps and overflow",
+      "Shop pricing",
+      "Act 4 relic block"
+    ],
+    "EXTRA_TEXT": [
+      "Replaces 147 vanilla cards with their reworked versions.",
+      "Replaces 45 vanilla relics with their reworked versions.",
+      "A Neow starting option hands over a relic instead of applying its effect on the spot.",
+      "Fixes the play order, the retained-card fade-in, the return-to-hand animation and the colorless skip button.",
+      "Removes the 999 and 9999 clamps; out-of-range values stop wrapping around.",
+      "While on, Uncommon relics cost 50 Gold less and Rare relics 100 less (vanilla relics included); turned off, they cost their vanilla price.",
+      "Keeps 27 relics out of the Act 4 pool."
+    ]
   }
 }

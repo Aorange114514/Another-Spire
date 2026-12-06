@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.powers.SadisticNaturePower;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -22,6 +23,9 @@ public class SadisticNaturePatch {
     public static class Weak {
         @SpirePostfixPatch
         public static float after(float __result, WeakPower __instance, float damage, DamageInfo.DamageType type) {
+            if (!Config.content()) {
+                return __result;
+            }
             if (!doubles(__instance.owner, type) || __result <= 0.0F || __result >= damage) {
                 return __result;
             }
@@ -33,6 +37,9 @@ public class SadisticNaturePatch {
     public static class Vulnerable {
         @SpirePostfixPatch
         public static float after(float __result, VulnerablePower __instance, float damage, DamageInfo.DamageType type) {
+            if (!Config.content()) {
+                return __result;
+            }
             if (!doubles(__instance.owner, type)) {
                 return __result;
             }

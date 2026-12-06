@@ -1,8 +1,7 @@
-# Generated Maven metadata embeds absolute build-machine paths and usernames,
-# so these directories stay out of the repository even though target/ is tracked.
-/target/maven-status/
-/target/surefire-reports/
-/target/antrun/
+# Build output is ignored as a whole. The target/ files already tracked stay in the repository and a
+# build still rewrites them, but every new artifact - and the generated Maven metadata, which embeds
+# absolute build-machine paths and usernames - is ignored: never force-add one.
+/target/
 
 # Local agent guidance: keep it out of the public repository.
 /AGENTS.md

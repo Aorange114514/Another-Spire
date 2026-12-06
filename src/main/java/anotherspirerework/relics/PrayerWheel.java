@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.megacrit.cardcrawl.dungeons.AbstractDungeon;
@@ -49,6 +50,9 @@ public class PrayerWheel extends com.megacrit.cardcrawl.relics.PrayerWheel {
                 return;
             }
             if (!(room instanceof MonsterRoomBoss) && !(room instanceof MonsterRoomElite)) {
+                return;
+            }
+            if (!Config.relics()) {
                 return;
             }
             if (!AbstractDungeon.player.hasRelic("Prayer Wheel")) {

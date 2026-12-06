@@ -1,6 +1,7 @@
 package anotherspirerework.patches;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import anotherspirerework.relics.*;
 import basemod.ReflectionHacks;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
@@ -34,6 +35,9 @@ import java.util.List;
 public class RelicSwapPatch {
     @SpirePostfixPatch
     public static void Postfix() {
+        if (!Config.relics()) {
+            return;
+        }
         for (AbstractRelic relic : replacements()) {
             swap(relic);
         }

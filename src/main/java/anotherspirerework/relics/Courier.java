@@ -28,7 +28,8 @@ public class Courier extends com.megacrit.cardcrawl.relics.Courier {
 
     /**
      * Vanilla asks for a relic of the bought relic's tier, which for a shop relic can be any tier.
-     * Restocking the shop rug with a shop relic keeps the merchant's own layout.
+     * Restocking the shop rug with a shop relic keeps the merchant's own layout. The condition is a
+     * replacement string, so the relic switch has to sit inside it.
      */
     @SpirePatch(clz = StoreRelic.class, method = "purchaseRelic")
     public static class ShopRestock {
@@ -38,7 +39,8 @@ public class Courier extends com.megacrit.cardcrawl.relics.Courier {
                 @Override
                 public void edit(MethodCall call) throws CannotCompileException {
                     if (call.getMethodName().equals("returnRandomRelicEnd")) {
-                        call.replace("{ $_ = $proceed(this.relic.tier"
+                        call.replace("{ $_ = $proceed(anotherspirerework.config.Config.relics()"
+                                + " && this.relic.tier"
                                 + " == com.megacrit.cardcrawl.relics.AbstractRelic.RelicTier.SHOP"
                                 + " && !com.megacrit.cardcrawl.dungeons.AbstractDungeon.shopRelicPool.isEmpty()"
                                 + " ? com.megacrit.cardcrawl.relics.AbstractRelic.RelicTier.SHOP : $1); }");

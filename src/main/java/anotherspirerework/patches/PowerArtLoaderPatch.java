@@ -1,6 +1,7 @@
 package anotherspirerework.patches;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Texture;
@@ -144,6 +145,9 @@ public class PowerArtLoaderPatch {
     public static class LoadRegion {
         @SpirePrefixPatch
         public static SpireReturn<Void> before(AbstractPower __instance, String fileName) {
+            if (!Config.cards()) {
+                return SpireReturn.Continue();
+            }
             if (!apply(__instance)) {
                 return SpireReturn.Continue();
             }

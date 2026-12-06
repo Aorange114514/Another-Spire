@@ -1,6 +1,7 @@
 package anotherspirerework.patches;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import anotherspirerework.powers.ShivAllEnemiesPower;
 import anotherspirerework.powers.ShivMasteryPower;
 import anotherspirerework.util.EtherealMark;
@@ -32,6 +33,9 @@ public class ShivDescriptionPatch {
 
     @SpirePrefixPatch
     public static void Prefix(AbstractCard __instance) {
+        if (!Config.content()) {
+            return;
+        }
         if (__instance instanceof Shiv) {
             // The Shiv text is rebuilt from the variant table on every refresh, so the keywords a
             // card picked up (Slice's Ethereal, Setup's Sly) have to be asked for again here, on

@@ -2,6 +2,7 @@ package anotherspirerework.patches;
 
 import anotherspirerework.AnotherSpireRework;
 import anotherspirerework.actions.SlyPlayAction;
+import anotherspirerework.config.Config;
 import anotherspirerework.util.SlyMark;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -25,6 +26,9 @@ public class SlyPatch {
     public static class Discard {
         @SpirePostfixPatch
         public static void after(AbstractCard __instance) {
+            if (!Config.content()) {
+                return;
+            }
             if (!SlyMark.isSly(__instance) || !AnotherSpireRework.inCombat()) {
                 return;
             }
@@ -55,6 +59,9 @@ public class SlyPatch {
     public static class Description {
         @SpirePrefixPatch
         public static void before(AbstractCard __instance) {
+            if (!Config.content()) {
+                return;
+            }
             if (SlyMark.isSly(__instance) && !SlyMark.showsKeyword(__instance)
                     && __instance.rawDescription != null) {
                 __instance.rawDescription = SlyMark.keywordLine() + __instance.rawDescription;

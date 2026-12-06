@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.megacrit.cardcrawl.actions.unique.RestoreRetainedCardsAction;
@@ -21,6 +22,9 @@ import com.megacrit.cardcrawl.dungeons.AbstractDungeon;
 public class RetainedCardFadeInPatch {
     @SpirePostfixPatch
     public static void Postfix() {
+        if (!Config.bugFixes()) {
+            return;
+        }
         if (AbstractDungeon.player == null) {
             return;
         }

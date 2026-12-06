@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.megacrit.cardcrawl.actions.GameActionManager;
 
 /**
@@ -13,6 +14,9 @@ public class ExhaustTracker {
 
     /** Called from AnotherSpireRework.receivePostExhaust. */
     public static void onCardExhausted() {
+        if (!Config.cards()) {
+            return;
+        }
         lastExhaustTurn = GameActionManager.turn;
     }
 

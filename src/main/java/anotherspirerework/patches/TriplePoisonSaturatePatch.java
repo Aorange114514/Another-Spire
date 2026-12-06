@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePrefixPatch;
 import com.megacrit.cardcrawl.actions.unique.TriplePoisonAction;
@@ -21,6 +22,9 @@ public class TriplePoisonSaturatePatch {
 
     @SpirePrefixPatch
     public static void Prefix(TriplePoisonAction __instance) {
+        if (!Config.caps()) {
+            return;
+        }
         if (__instance.target == null) {
             return;
         }

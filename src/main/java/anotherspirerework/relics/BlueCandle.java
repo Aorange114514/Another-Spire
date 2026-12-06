@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.megacrit.cardcrawl.actions.common.ExhaustSpecificCardAction;
 import com.megacrit.cardcrawl.cards.AbstractCard;
 import com.megacrit.cardcrawl.core.CardCrawlGame;
@@ -44,6 +45,9 @@ public class BlueCandle extends com.megacrit.cardcrawl.relics.BlueCandle {
         if (card == null || AbstractDungeon.player == null || card.type != AbstractCard.CardType.CURSE) {
             return;
         }
+        if (!Config.relics()) {
+            return;
+        }
         if (AbstractDungeon.player.getRelic("Blue Candle") == null) {
             return;
         }
@@ -72,6 +76,9 @@ public class BlueCandle extends com.megacrit.cardcrawl.relics.BlueCandle {
 
     /** Exhausts the drawn Curse; one flash per card. */
     private static void applyDrawn(AbstractCard card) {
+        if (!Config.relics()) {
+            return;
+        }
         AbstractRelic candle = AbstractDungeon.player.getRelic("Blue Candle");
         if (candle == null) {
             return;

@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.util.SaturatingMath;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -32,6 +33,9 @@ public class NoEnergyCapPatch {
 
     @SpirePostfixPatch
     public static void Postfix() {
+        if (!Config.caps()) {
+            return;
+        }
         if (before > 0 && EnergyPanel.totalCount < before) {
             EnergyPanel.totalCount = SaturatingMath.fromLong(uncapped);
         } else if (EnergyPanel.totalCount == 999 && uncapped > 999) {

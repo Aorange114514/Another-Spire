@@ -24,6 +24,8 @@ verification and maintenance rules, see
 - [2. Relic changes](#relics)
   - [The 27 relics that do not go to Act 4 (the Heart floor)](#no-act4)
 - [3. Other mechanics changes](#mechanics)
+- [4. Neow starting options and relics](#neow)
+- [5. Config switches](#config)
 - [CHANGELOG.md — implementation & maintenance notes (Chinese)](CHANGELOG.md#maintenance) (build, verification and maintenance rules)
 
 <a id="cards" name="cards"></a>
@@ -305,6 +307,65 @@ Peace Pipe, The Specimen, Wing Boots, Prayer Wheel, Shovel.
 - **Burn + Ethereal**: Burn itself stays vanilla and carries no Ethereal. Once Slice or another effect makes it Ethereal, it still deals its damage first at the end of the turn and is then Exhausted instead of going to the discard pile.
 - **Omega reward**: each Omega played adds one Omega reward to the reward screen after combat (icon `images/omega_reward.png`, 64x64, supplied by you); claiming it opens the shop's card removal screen (cancellable), and the reward disappears only after a card is really removed.
 - **Replaceable art**: see [ART_ASSETS.md](ART_ASSETS.md) for every replaceable card image and power icon.
+
+<a id="neow" name="neow"></a>
+
+## 4. Neow starting options and relics
+
+- A Neow starting option no longer applies itself: picking it hands the matching relic into the relic bar, and the relic applies the effect once it is picked up (the option's own text stays vanilla). There are **21 relics** (17 positive, 4 negative), implemented in `src/main/java/anotherspirerework/relics/neow/` and defined by one table in [NeowRelicCatalog](src/main/java/anotherspirerework/relics/neow/NeowRelicCatalog.java) that owns the id, the icon path and the localization key.
+- Options that open a screen (card choice, card removal, upgrade, transform) are opened by `openNow` in [ChooseDeckCardsEffect](src/main/java/anotherspirerework/effects/ChooseDeckCardsEffect.java) in the **same frame the relic lands**, with no 0.4 second delay (that delay is kept for Strange Spoon, Orrery and Astrolabe in shops and chests).
+- Two vanilla options stay vanilla: `THREE_ENEMY_KILL` (Neow's Lament) and `BOSS_RELIC` (swap the starting relic for a boss relic).
+- **Daily climbs and trials are unaffected**: their scores compare runs, so those runs keep the vanilla options.
+- The relic ids are `anotherspirerework:neow_*` and they **never join a relic pool**; only [NeowRewardPatch](src/main/java/anotherspirerework/patches/NeowRewardPatch.java) hands them out at the start of a run. With "Neow starting options give relics" off the options are vanilla again, and the 21 relics stay registered (a save made while the switch was on still has to resolve them by id).
+- When an option is replaced as a whole, the drawback relic is handed out before the reward relic, so the cost is paid once and the vanilla `metricData` record is written too.
+- Percentages are rounded once as `(int)(Max HP × 0.1)`: `+20%` is twice that, and the 10% Max HP loss and the 30% HP loss use the same integer (the HP loss is `current HP ÷ 10 × 3`).
+
+| Relic | Vanilla option replaced | Effect |
+|---|---|---|
+| Neow's Coin | `HUNDRED_GOLD` (100 Gold) | On pickup, gain 100 Gold |
+| Neow's Coffer | `TWO_FIFTY_GOLD` (250 Gold) | On pickup, gain 250 Gold |
+| Neow's Vigor | `TEN_PERCENT_HP_BONUS` (Max HP +10%) | On pickup, raise your Max HP by 10% of your current Max HP |
+| Neow's Bounty | `TWENTY_PERCENT_HP_BONUS` (Max HP +20%) | On pickup, raise your Max HP by 20% of your current Max HP |
+| Neow's Toll | `TEN_PERCENT_HP_LOSS` (Max HP −10%) | On pickup, lose 10% of your Max HP |
+| Neow's Empty Purse | `NO_GOLD` (lose all Gold) | On pickup, lose all your Gold |
+| Neow's Bloodletting | `PERCENT_DAMAGE` (lose 30% of current HP) | On pickup, lose 30% of your current HP |
+| Neow's Hex | `CURSE` (obtain a Curse) | On pickup, obtain a random Curse |
+| Neow's Tokens | `THREE_CARDS` (choose 1 of 3) | On pickup, choose 1 of 3 cards |
+| Neow's Trove | `THREE_RARE_CARDS` (choose 1 of 3 Rares) | On pickup, choose 1 of 3 Rare cards |
+| Neow's Motley | `RANDOM_COLORLESS` (choose 1 of 3 Colorless) | On pickup, choose 1 of 3 Colorless cards |
+| Neow's Prism | `RANDOM_COLORLESS_2` (choose 1 of 3 Rare Colorless) | On pickup, choose 1 of 3 Rare Colorless cards |
+| Neow's Reliquary | `ONE_RANDOM_RARE_CARD` (a random Rare card) | On pickup, obtain a random Rare card |
+| Neow's Trimming | `REMOVE_CARD` (remove 1 card) | On pickup, remove 1 card from your deck |
+| Neow's Pruning | `REMOVE_TWO` (remove 2 cards) | On pickup, remove 2 cards from your deck |
+| Neow's Polish | `UPGRADE_CARD` (upgrade 1 card) | On pickup, upgrade 1 card |
+| Neow's Shift | `TRANSFORM_CARD` (transform 1 card) | On pickup, transform 1 card |
+| Neow's Duality | `TRANSFORM_TWO_CARDS` (transform 2 cards) | On pickup, transform 2 cards |
+| Neow's Flask Pouch | `THREE_SMALL_POTIONS` (3 potions) | On pickup, obtain 3 random potions (listed on the combat reward screen, with no card reward) |
+| Neow's Trinket | `RANDOM_COMMON_RELIC` (a random Common relic) | On pickup, obtain a random Common relic |
+| Neow's Hidden Cache | `ONE_RARE_RELIC` (a random Rare relic) | On pickup, obtain a random Rare relic |
+
+- Icons go in `anotherspirerework/images/relics/neow/<localId>.png` at exactly **128x128**; a missing icon falls back to `placeholder.png` in the same folder (never the 32x32 `missing.png`). The full list is in [ART_ASSETS.md](ART_ASSETS.md).
+
+<a id="config" name="config"></a>
+
+## 5. Config switches
+
+Click the mod's **Config** button in the Mods list to open the config panel (`config/ConfigPanel`); all seven switches are on by default:
+
+| Panel entry | Config key | Default | With it off |
+|---|---|---|---|
+| Card replacements | `cards` | on | The 147 cards return to their vanilla effects and values |
+| Relic replacements | `relics` | on | The 45 relics return to vanilla (shop restock, old-save pool fix and conditional spawning included) |
+| Neow starting options give relics | `neow` | on | The Neow options apply themselves again and no relic is handed out |
+| Vanilla bug fixes | `bugFixes` | on | Indignation's play order, the retained-card fade-in, the return-to-hand animation and the colorless skip button return to their vanilla buggy state |
+| Stat caps and overflow | `caps` | on | The ±999 and the 9999 Poison clamps return, and out-of-range values wrap instead of saturating |
+| Shop pricing | `shopPrice` | on | Uncommon relics cost 250 Gold again and Rares 300 (50 / 100 more than with the switch on; vanilla relics included) |
+| Act 4 relic block | `actFourBlock` | on | The 27 relics can appear on the Heart floor again |
+
+- **Sly, Shivs, Mark, Sadistic Nature and shuffle triggers have no switch of their own**: they belong to both halves of the content (the cards give the mechanic, the relics hand out Shivs and fire shuffles), so picking either "Card replacements" or "Relic replacements" turns them on, and only both off turns them off. The code tests `Config.content()`, i.e. `cards() || relics()`.
+- **Changes apply after restarting the game**: a click writes the config file immediately, but the switches are read once at startup (that is when the card and relic replacement happens), so the run in progress is unaffected. The line is fixed at the top of the panel, and the panel shows the value the file holds now, which is what a restart will read.
+- Config file: `%LOCALAPPDATA%\ModTheSpire\anotherspirerework\config.properties` (macOS `~/Library/Preferences/ModTheSpire/anotherspirerework/config.properties`, Linux `~/.config/ModTheSpire/anotherspirerework/config.properties`). All seven keys are `boolean`; a key missing from the file counts as on, and so does a value that is not `true` or `false` (for example `cards=maybe`), with a WARN in the log.
+- The hooks a reworked relic carries are gated by its own switch too: with "Relic replacements" off the player holds the vanilla relic again, so a hook must not keep acting on it (details in [CHANGELOG.md — implementation & maintenance notes (Chinese)](CHANGELOG.md#maintenance)).
 
 ---
 

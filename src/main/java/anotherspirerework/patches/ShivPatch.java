@@ -4,6 +4,7 @@ import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePrefixPatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpireReturn;
 import com.evacipated.cardcrawl.modthespire.lib.ByRef;
+import anotherspirerework.config.Config;
 import anotherspirerework.powers.ShivAllEnemiesPower;
 import anotherspirerework.powers.ShivPoisonPower;
 import com.megacrit.cardcrawl.actions.common.ApplyPowerAction;
@@ -25,6 +26,9 @@ public class ShivPatch {
     // ModTheSpire passes the arguments in the order: instance (if any), then the patched method's parameters.
     @SpirePrefixPatch
     public static SpireReturn<Void> Prefix(Shiv __instance, AbstractPlayer p, AbstractMonster m) {
+        if (!Config.content()) {
+            return SpireReturn.Continue();
+        }
         // Explicitly prepare mastery before building damage, independent of patch ordering.
         ShivMasteryPatch.Prefix(__instance);
         if (p.hasPower(ShivAllEnemiesPower.POWER_ID)) {
@@ -69,6 +73,9 @@ public class ShivPatch {
     public static class Targeting {
         @SpirePrefixPatch
         public static void before(AbstractCard __instance, @ByRef boolean[] ___isMultiDamage) {
+            if (!Config.content()) {
+                return;
+            }
             if (__instance instanceof Shiv) {
                 boolean all = AbstractDungeon.player != null
                         && AbstractDungeon.player.hasPower(ShivAllEnemiesPower.POWER_ID);

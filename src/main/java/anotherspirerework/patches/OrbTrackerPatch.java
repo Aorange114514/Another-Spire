@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.megacrit.cardcrawl.characters.AbstractPlayer;
@@ -13,6 +14,9 @@ public class OrbTrackerPatch {
 
     @SpirePostfixPatch
     public static void Postfix(AbstractPlayer __instance, AbstractOrb orbToSet) {
+        if (!Config.cards()) {
+            return;
+        }
         if (!(orbToSet instanceof EmptyOrbSlot)) {
             lastOrb = orbToSet.makeCopy();
             // Dark charges itself at the end of every turn; that charge is part of the orb the

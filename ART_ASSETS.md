@@ -3,7 +3,7 @@
 本文件列出所有支持「自由替换」的卡图和能力图标：把文件放进对应目录即可覆盖本模组使用的图像，
 文件名与尺寸见下表。文件缺失时一律回退到原版图像，不会报错。
 
-> badge.png / missing.png（回退图）与 Bite、Perfected Strike 条目**不可自由替换**，不是漏行。
+> badge.png / missing.png（回退图）、placeholder.png（涅奥遗物占位图）与 Bite、Perfected Strike 条目**不可自由替换**，不是漏行。
 
 ## 卡图
 
@@ -204,6 +204,38 @@
 | SpiritShieldPower | `SpiritShield` | `SpiritShield / SpiritShieldPower` |
 | StudyInsightPower | `StudyInsight` | `StudyInsight / StudyInsightPower` |
 | WaveOfTheHandStancePower | `WaveOfTheHandPower` | `WaveOfTheHandPower / WaveOfTheHandStancePower` |
+
+## 遗物图标
+
+- 目录：`anotherspirerework/images/relics/neow/`
+- 尺寸：`128x128`（方形，带透明通道），文件名就是下表的 `localId`。
+- 缺图时回退到同目录的 `placeholder.png`（128x128，不可自由替换），并在日志里为该遗物打一条警告；
+  遗物栏不会白屏，也不会崩。
+- 这 21 件是涅奥开局选项对应的遗物，只在开局发放，不进任何遗物池。
+
+| 遗物 | localId | 约定路径 |
+|---|---|---|
+| 涅奥的零钱 | `neow_pos_coin` | `anotherspirerework/images/relics/neow/neow_pos_coin.png` |
+| 涅奥的钱匣 | `neow_pos_coffer` | `anotherspirerework/images/relics/neow/neow_pos_coffer.png` |
+| 涅奥的蓬勃 | `neow_pos_vigor` | `anotherspirerework/images/relics/neow/neow_pos_vigor.png` |
+| 涅奥的丰饶 | `neow_pos_vigor_two` | `anotherspirerework/images/relics/neow/neow_pos_vigor_two.png` |
+| 涅奥的抽成 | `neow_neg_toll` | `anotherspirerework/images/relics/neow/neow_neg_toll.png` |
+| 涅奥的空囊 | `neow_neg_empty_purse` | `anotherspirerework/images/relics/neow/neow_neg_empty_purse.png` |
+| 涅奥的放血 | `neow_neg_bleed` | `anotherspirerework/images/relics/neow/neow_neg_bleed.png` |
+| 涅奥的咒缚 | `neow_neg_hex` | `anotherspirerework/images/relics/neow/neow_neg_hex.png` |
+| 涅奥的筹码 | `neow_pos_choice` | `anotherspirerework/images/relics/neow/neow_pos_choice.png` |
+| 涅奥的珍藏 | `neow_pos_choice_rare` | `anotherspirerework/images/relics/neow/neow_pos_choice_rare.png` |
+| 涅奥的杂色 | `neow_pos_choice_colorless` | `anotherspirerework/images/relics/neow/neow_pos_choice_colorless.png` |
+| 涅奥的异彩 | `neow_pos_choice_colorless_rare` | `anotherspirerework/images/relics/neow/neow_pos_choice_colorless_rare.png` |
+| 涅奥的残页 | `neow_pos_rare_card` | `anotherspirerework/images/relics/neow/neow_pos_rare_card.png` |
+| 涅奥的修剪 | `neow_pos_trim` | `anotherspirerework/images/relics/neow/neow_pos_trim.png` |
+| 涅奥的剪枝 | `neow_pos_trim_two` | `anotherspirerework/images/relics/neow/neow_pos_trim_two.png` |
+| 涅奥的打磨 | `neow_pos_polish` | `anotherspirerework/images/relics/neow/neow_pos_polish.png` |
+| 涅奥的变形 | `neow_pos_shift` | `anotherspirerework/images/relics/neow/neow_pos_shift.png` |
+| 涅奥的双变 | `neow_pos_shift_two` | `anotherspirerework/images/relics/neow/neow_pos_shift_two.png` |
+| 涅奥的药囊 | `neow_pos_flasks` | `anotherspirerework/images/relics/neow/neow_pos_flasks.png` |
+| 涅奥的旧物 | `neow_pos_common_relic` | `anotherspirerework/images/relics/neow/neow_pos_common_relic.png` |
+| 涅奥的秘藏 | `neow_pos_rare_relic` | `anotherspirerework/images/relics/neow/neow_pos_rare_relic.png` |
 
 ## 其它图标
 

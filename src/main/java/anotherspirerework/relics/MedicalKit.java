@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.megacrit.cardcrawl.actions.common.DrawCardAction;
 import com.megacrit.cardcrawl.actions.common.ExhaustSpecificCardAction;
 import com.megacrit.cardcrawl.cards.AbstractCard;
@@ -46,6 +47,9 @@ public class MedicalKit extends com.megacrit.cardcrawl.relics.MedicalKit {
         if (card == null || AbstractDungeon.player == null || card.type != AbstractCard.CardType.STATUS) {
             return;
         }
+        if (!Config.relics()) {
+            return;
+        }
         if (AbstractDungeon.player.getRelic("Medical Kit") == null) {
             return;
         }
@@ -74,6 +78,9 @@ public class MedicalKit extends com.megacrit.cardcrawl.relics.MedicalKit {
 
     /** Exhausts the drawn Status card and draws one card in its place; one flash per card. */
     private static void applyDrawn(AbstractCard card) {
+        if (!Config.relics()) {
+            return;
+        }
         AbstractRelic kit = AbstractDungeon.player.getRelic("Medical Kit");
         if (kit == null) {
             return;

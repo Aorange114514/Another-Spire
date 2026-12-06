@@ -1,6 +1,7 @@
 package anotherspirerework.patches;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import basemod.ReflectionHacks;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -26,6 +27,9 @@ public class BitePatch {
 
     /** Keeps the patched card's static text in sync with our own strings. */
     public static void applyStrings() {
+        if (!Config.cards()) {
+            return;
+        }
         try {
             ReflectionHacks.setPrivateStaticFinal(Bite.class, "cardStrings", AnotherSpireRework.getCardStrings("Bite"));
         } catch (Exception e) {
@@ -41,6 +45,9 @@ public class BitePatch {
     public static class StringPatch {
         @SpirePostfixPatch
         public static void Postfix(Bite __instance) {
+            if (!Config.cards()) {
+                return;
+            }
             CardStrings strings = AnotherSpireRework.getCardStrings("Bite");
             if (strings == null) {
                 return;
@@ -56,6 +63,9 @@ public class BitePatch {
     public static class UsePatch {
         @SpirePrefixPatch
         public static SpireReturn<Void> Prefix(Bite __instance, AbstractPlayer p, AbstractMonster m) {
+            if (!Config.cards()) {
+                return SpireReturn.Continue();
+            }
             if (m != null) {
                 float dur = Settings.FAST_MODE ? 0.1F : 0.3F;
                 AbstractDungeon.actionManager.addToBottom(new VFXAction(new BiteEffect(m.hb.cX, m.hb.cY - 40.0F * Settings.scale, Settings.GOLD_COLOR.cpy()), dur));
@@ -70,6 +80,9 @@ public class BitePatch {
     public static class UpgradePatch {
         @SpirePostfixPatch
         public static void Postfix(Bite __instance) {
+            if (!Config.cards()) {
+                return;
+            }
             if (__instance.upgraded && __instance.timesUpgraded == 1) {
                 __instance.baseDamage += 1;
             }

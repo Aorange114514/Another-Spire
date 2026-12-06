@@ -1,6 +1,7 @@
 package anotherspirerework.patches;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import basemod.ReflectionHacks;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
@@ -122,6 +123,9 @@ public class CardArtLoaderPatch {
     public static class Face {
         @SpirePrefixPatch
         public static SpireReturn<Void> before(AbstractCard __instance, SpriteBatch sb) {
+            if (!Config.cards()) {
+                return SpireReturn.Continue();
+            }
             Texture img = __instance.isLocked ? null : texture(__instance, false);
             if (img == null) {
                 return SpireReturn.Continue();
@@ -149,6 +153,9 @@ public class CardArtLoaderPatch {
     public static class Popup {
         @SpirePrefixPatch
         public static SpireReturn<Void> before(SingleCardViewPopup __instance, SpriteBatch sb) {
+            if (!Config.cards()) {
+                return SpireReturn.Continue();
+            }
             AbstractCard card = ReflectionHacks.getPrivate(__instance, SingleCardViewPopup.class, "card");
             Texture img = card == null || card.isLocked ? null : texture(card, true);
             if (img == null) {

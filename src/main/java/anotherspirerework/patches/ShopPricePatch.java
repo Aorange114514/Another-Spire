@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.megacrit.cardcrawl.relics.AbstractRelic;
@@ -33,6 +34,9 @@ public class ShopPricePatch {
     public static class Price {
         @SpirePostfixPatch
         public static void after(StoreRelic __instance) {
+            if (!Config.shopPrice()) {
+                return;
+            }
             __instance.price = discounted(__instance.relic.tier, __instance.price);
         }
     }

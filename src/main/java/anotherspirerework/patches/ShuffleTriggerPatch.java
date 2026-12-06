@@ -1,6 +1,7 @@
 package anotherspirerework.patches;
 
 import anotherspirerework.cards.blue.Stack;
+import anotherspirerework.config.Config;
 import anotherspirerework.powers.DrawPileShuffleListener;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -204,6 +205,9 @@ public class ShuffleTriggerPatch {
      *                    (the queue is idle, or busy with something that is not a draw).
      */
     static void flush(AbstractGameAction interrupted) {
+        if (!Config.content()) {
+            return;
+        }
         if (!pendingShuffle || waitingForHandOnDeck || waitingForFinalShuffle) {
             return;
         }

@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.megacrit.cardcrawl.actions.AbstractGameAction;
@@ -87,6 +88,9 @@ public class RelicTierPatch {
     public static class LoadedPools {
         @SpirePostfixPatch
         public static void after() {
+            if (!Config.relics()) {
+                return;
+            }
             normalizeRelicPools();
         }
     }

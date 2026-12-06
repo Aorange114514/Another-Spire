@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import anotherspirerework.util.EtherealMark;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -71,9 +72,13 @@ public class FrozenEye extends com.megacrit.cardcrawl.relics.FrozenEye {
         return card != null && BASIC_ATTACK_AND_DEFEND.contains(card.cardID);
     }
 
-    /** True when the player holds a Frozen Eye; safe outside a run. */
+    /**
+     * True when the player holds a Frozen Eye and the relic reworks are on; safe outside a run. The
+     * four hooks below all go through here, so the switch covers the whole relic.
+     */
     public static boolean owned() {
-        return AbstractDungeon.player != null && AbstractDungeon.player.hasRelic("Frozen Eye");
+        return Config.relics() && AbstractDungeon.player != null
+                && AbstractDungeon.player.hasRelic("Frozen Eye");
     }
 
     /** True inside a fight, the only place the effect applies. Safe outside a run. */

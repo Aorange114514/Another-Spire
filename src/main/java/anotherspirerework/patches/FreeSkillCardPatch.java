@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.powers.FreeSkillPower;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -16,6 +17,9 @@ import com.megacrit.cardcrawl.rooms.AbstractRoom;
 public class FreeSkillCardPatch {
     @SpirePostfixPatch
     public static boolean Postfix(boolean __result, AbstractCard __instance) {
+        if (!Config.cards()) {
+            return __result;
+        }
         if (__result || __instance.type != AbstractCard.CardType.SKILL) {
             return __result;
         }

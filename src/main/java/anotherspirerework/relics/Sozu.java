@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import anotherspirerework.util.RelicChecks;
 import com.evacipated.cardcrawl.modthespire.lib.SpireInstrumentPatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
@@ -66,6 +67,9 @@ public class Sozu extends com.megacrit.cardcrawl.relics.Sozu {
 
     /** True while potions cannot be used in the current combat. */
     public static boolean locked() {
+        if (!Config.relics()) {
+            return false;
+        }
         return potionLocked(AnotherSpireRework.inCombat(),
                 AbstractDungeon.player != null && AbstractDungeon.player.hasRelic(ID), unlocked);
     }

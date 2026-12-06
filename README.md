@@ -23,6 +23,8 @@
 - [2. 遗物改动](#relics)
   - [不进第四幕（心脏层）的 27 件遗物](#no-act4)
 - [3. 其它机制改动](#mechanics)
+- [4. 涅奥开局选项与遗物](#neow)
+- [5. 配置开关](#config)
 - [实现与维护参考](CHANGELOG.md#maintenance)（构建、验证与维护规则）
 
 <a id="cards" name="cards"></a>
@@ -303,6 +305,65 @@
 - **灼伤·虚无**：灼伤本身与原版一致，不带虚无；被「切割」等效果加上虚无后，回合结束时照常打出并先结算自身伤害，随后直接消耗，不进入弃牌堆。
 - **欧米伽奖励**：每打出一张欧米伽，本场战斗结束后的奖励界面会出现一个欧米伽奖励（图标 `images/omega_reward.png`，64×64，可自行提供）；拾起后打开与商店相同的删牌界面（可取消），只有真正移除一张牌后奖励才会消失。
 - **自由替换卡图/图标**：全部可替换的卡图与能力图标清单见 [ART_ASSETS.md](ART_ASSETS.md)。
+
+<a id="neow" name="neow"></a>
+
+## 4. 涅奥开局选项与遗物
+
+- 涅奥的开局选项不再当场结算：选完选项后对应遗物进入遗物栏，由遗物在拾起时结算一次（选项本身的文案仍是原版）。共 **21 件**（17 件正面 + 4 件负面），实现在 `src/main/java/anotherspirerework/relics/neow/`，由 [NeowRelicCatalog](src/main/java/anotherspirerework/relics/neow/NeowRelicCatalog.java) 一张表定义 id、图标与文案键。
+- 需要开屏的选项（三选一、删牌、升级、变化）由 [ChooseDeckCardsEffect](src/main/java/anotherspirerework/effects/ChooseDeckCardsEffect.java) 的 `openNow` 在**遗物入栏的同一帧**打开，没有 0.4 秒延迟（那个延迟留给商店/宝箱里的勺子、星系仪、星盘）。
+- 保留原版的两种选项：`THREE_ENEMY_KILL`（涅奥的哀叹）与 `BOSS_RELIC`（用 Boss 遗物替换初始遗物），仍按原版结算。
+- **每日挑战与试炼不生效**：这两类要和其他局比较分数，整项仍走原版选项。
+- 遗物 id 为 `anotherspirerework:neow_*`，**不进任何遗物池**，只在开局由 [NeowRewardPatch](src/main/java/anotherspirerework/patches/NeowRewardPatch.java) 发放；关掉「涅奥开局改为遗物」后回到原版结算，21 件遗物仍照常注册（先开后关的存档读档时还要按 id 找到原型）。
+- 一个选项的两半（代价与收益）都换成遗物时，先发负面遗物再发正面遗物，代价只结算一次；原版方法自带的 `metricData` 记录也一并补写。
+- 百分比按 `(int)(最大生命 × 0.1)` 取整一次：`+20%` 是它的两倍，扣 10% 上限与「放血」的 30% 掉血同样按整数口径（掉血为 `当前生命 ÷ 10 × 3`）。
+
+| 遗物 | 顶替的原版选项 | 效果 |
+|---|---|---|
+| 涅奥的零钱（Neow's Coin） | `HUNDRED_GOLD`（100 金币） | 拾起时，获得 100 金币 |
+| 涅奥的钱匣（Neow's Coffer） | `TWO_FIFTY_GOLD`（250 金币） | 拾起时，获得 250 金币 |
+| 涅奥的蓬勃（Neow's Vigor） | `TEN_PERCENT_HP_BONUS`（最大生命 +10%） | 拾起时，最大生命提升当前上限的 10% |
+| 涅奥的丰饶（Neow's Bounty） | `TWENTY_PERCENT_HP_BONUS`（最大生命 +20%） | 拾起时，最大生命提升当前上限的 20% |
+| 涅奥的抽成（Neow's Toll） | `TEN_PERCENT_HP_LOSS`（最大生命 −10%） | 拾起时，最大生命降低当前上限的 10% |
+| 涅奥的空囊（Neow's Empty Purse） | `NO_GOLD`（失去所有金币） | 拾起时，失去所有金币 |
+| 涅奥的放血（Neow's Bloodletting） | `PERCENT_DAMAGE`（失去 30% 当前生命） | 拾起时，失去当前生命的 30% |
+| 涅奥的咒缚（Neow's Hex） | `CURSE`（获得诅咒） | 拾起时，获得 1 张随机诅咒 |
+| 涅奥的筹码（Neow's Tokens） | `THREE_CARDS`（三选一） | 拾起时，从三张牌中选择一张 |
+| 涅奥的珍藏（Neow's Trove） | `THREE_RARE_CARDS`（稀有牌三选一） | 拾起时，从三张稀有牌中选择一张 |
+| 涅奥的杂色（Neow's Motley） | `RANDOM_COLORLESS`（无色牌三选一） | 拾起时，从三张无色牌中选择一张 |
+| 涅奥的异彩（Neow's Prism） | `RANDOM_COLORLESS_2`（稀有无色牌三选一） | 拾起时，从三张稀有无色牌中选择一张 |
+| 涅奥的残页（Neow's Reliquary） | `ONE_RANDOM_RARE_CARD`（随机稀有牌） | 拾起时，获得一张随机稀有牌 |
+| 涅奥的修剪（Neow's Trimming） | `REMOVE_CARD`（删一张牌） | 拾起时，从牌组中删除一张牌 |
+| 涅奥的剪枝（Neow's Pruning） | `REMOVE_TWO`（删两张牌） | 拾起时，从牌组中删除两张牌 |
+| 涅奥的打磨（Neow's Polish） | `UPGRADE_CARD`（升级一张牌） | 拾起时，升级一张牌 |
+| 涅奥的变形（Neow's Shift） | `TRANSFORM_CARD`（变化一张牌） | 拾起时，变化一张牌 |
+| 涅奥的双变（Neow's Duality） | `TRANSFORM_TWO_CARDS`（变化两张牌） | 拾起时，变化两张牌 |
+| 涅奥的药囊（Neow's Flask Pouch） | `THREE_SMALL_POTIONS`（三瓶药水） | 拾起时，获得三瓶随机药水（在战斗奖励界面列出，无卡牌奖励项） |
+| 涅奥的旧物（Neow's Trinket） | `RANDOM_COMMON_RELIC`（随机普通遗物） | 拾起时，获得一件随机普通遗物 |
+| 涅奥的秘藏（Neow's Hidden Cache） | `ONE_RARE_RELIC`（随机稀有遗物） | 拾起时，获得一件随机稀有遗物 |
+
+- 遗物图约定：`anotherspirerework/images/relics/neow/<localId>.png`，**128×128**；缺图回退同目录的 `placeholder.png`（不是 32×32 的 `missing.png`），清单见 [ART_ASSETS.md](ART_ASSETS.md)。
+
+<a id="config" name="config"></a>
+
+## 5. 配置开关
+
+在 Mods 列表点本模组的 **Config** 按钮打开配置面板（`config/ConfigPanel`），七个开关默认全部开启：
+
+| 面板项 | 配置键 | 默认 | 关掉后的表现 |
+|---|---|---|---|
+| 卡牌替换 | `cards` | 开 | 147 张卡回到原版效果与数值 |
+| 遗物替换 | `relics` | 开 | 45 件遗物回到原版（含商店补货、旧存档遗物池修复、条件生成） |
+| 涅奥开局改为遗物 | `neow` | 开 | 涅奥的选项回到原版当场结算，不再有遗物入栏 |
+| 原版 bug 修复 | `bugFixes` | 开 | 义愤填膺的出牌顺序、保留牌淡入、回手动画、无色牌「跳过」按钮回到原版 bug 状态 |
+| 数值上限与溢出 | `caps` | 开 | ±999 与中毒 9999 的钳制回来，越界数值不再饱和而是回绕 |
+| 商店定价 | `shopPrice` | 开 | 罕见遗物回到 250 金、稀有的 300 金（比开启时贵 50 / 100 金，对原版遗物同样生效） |
+| 第四幕遗物屏蔽 | `actFourBlock` | 开 | 27 件遗物重新可能出现在心脏层 |
+
+- **奇巧、小刀、印记、残虐天性、洗牌触发**不单独设开关：它们与卡牌和遗物两端都绑定（卡牌给出机制，遗物发放小刀、触发洗牌），勾选「卡牌替换」或「遗物替换」任一项即自动开启，两项都关才关闭；代码里的判定式是 `Config.content()`，即 `cards() || relics()`。
+- **改动需重启游戏生效**：开关点一下立刻写进配置文件，但配置只在下次启动游戏时读取一次（卡牌与遗物的替换就发生在启动期），当前这一局不受影响；面板顶部固定写着这一行，面板里的开关显示的是文件里的现值，也就是重启后会生效的值。
+- 配置文件位置：`%LOCALAPPDATA%\ModTheSpire\anotherspirerework\config.properties`（macOS `~/Library/Preferences/ModTheSpire/anotherspirerework/config.properties`，Linux `~/.config/ModTheSpire/anotherspirerework/config.properties`）；七个键都是 `boolean`，文件里缺键按「开」处理，写成无法识别的值（例如 `cards=maybe`）也按「开」处理并记一条 WARN。
+- 单件遗物自带的钩子同样按所在开关门控：关掉「遗物替换」后玩家手里又是原版遗物，钩子不该继续作用于它（详见 [CHANGELOG.md 的「实现与维护参考」](CHANGELOG.md#maintenance)）。
 
 ---
 

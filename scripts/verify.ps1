@@ -163,6 +163,82 @@ foreach ($name in $relicList) {
     Assert ($text -cmatch 'AbstractRelic\s+makeCopy\s*\(') "$name must override makeCopy"
 }
 
+# The reworked content whose hooks are gated on one of the mod's own switches. A file that loses its
+# gate silently stops obeying the switch: the player turns the rework off and the hooks keep acting
+# on the vanilla object they key on, because they test a vanilla ID or replace a vanilla method
+# unconditionally. So every switch keeps an allowlist of source files that must name it, and a new
+# hook or a new file belongs in the matching group. The list only proves the reference exists - where
+# it sits is what PatchContractTest's call assertions and the in-game checks are for.
+$gated = [ordered]@{
+    'cards' = @('patches\CardSwapPatch.java', 'patches\BitePatch.java', 'patches\BurnEtherealPatch.java',
+            'patches\CardArtLoaderPatch.java', 'patches\CardRarityPatch.java', 'patches\EnergySpentPatch.java',
+            'patches\ExhaustTracker.java', 'patches\FlurryOfBlowsPatch.java', 'patches\FreeSkillCardPatch.java',
+            'patches\OrbTrackerPatch.java', 'patches\PerfectedStrikePatch.java', 'patches\PowerArtLoaderPatch.java')
+    'relics' = @('patches\RelicSwapPatch.java', 'patches\ShopRelicPatch.java', 'patches\RelicTierPatch.java',
+            'util\RelicChecks.java', 'relics\FrozenEye.java', 'relics\TinyHouse.java',
+            'relics\HandDrill.java', 'relics\GoldenEye.java', 'relics\BustedCrown.java',
+            'relics\PrayerWheel.java', 'relics\CallingBell.java', 'relics\MedicalKit.java',
+            'relics\BlueCandle.java', 'relics\BlackStar.java', 'relics\Sozu.java',
+            'relics\NlothsGift.java', 'relics\Courier.java', 'relics\PrismaticShard.java',
+            'relics\SneckoEye.java', 'relics\StrangeSpoon.java')
+    'bugFixes' = @('patches\RetainedCardFadeInPatch.java', 'patches\SmoothReturnToHandPatch.java',
+            'patches\ColorlessSkipPatch.java', 'patches\IndignationStancePatch.java')
+    'caps' = @('patches\NoBlockCapPatch.java', 'patches\NoEnergyCapPatch.java',
+            'patches\NoPowerCapPatch.java', 'patches\TriplePoisonSaturatePatch.java')
+    'shopPrice' = @('patches\ShopPricePatch.java')
+    'actFourBlock' = @('patches\ActFourRelicBlockPatch.java')
+    'neow' = @('patches\NeowRewardPatch.java')
+    'content' = @('patches\SlyPatch.java', 'patches\ShivPatch.java', 'patches\ShivMasteryPatch.java',
+            'patches\ShivCreationPatch.java', 'patches\ShivDescriptionPatch.java',
+            'patches\MarkAttackPatch.java', 'patches\SadisticNaturePatch.java',
+            'patches\ShuffleTriggerPatch.java')
+}
+# The entry point carries more than one switch: its per-frame pass ticks the relic hooks, the card
+# half and the derived content pair, and the post-draw pass serves both halves. One file, several
+# expected keys - each of them has to be there.
+$gatedMany = [ordered]@{
+    'AnotherSpireRework.java' = @('relics', 'cards', 'content')
+}
+$gatedFiles = @{}
+foreach ($key in $gated.Keys) {
+    foreach ($relative in $gated[$key]) {
+        $path = Join-Path $project "src\main\java\anotherspirerework\$relative"
+        Assert (Test-Path -LiteralPath $path) "Missing gated source: $relative (it must gate on Config.$key())"
+        $gatedText = Get-Content -LiteralPath $path -Raw
+        Assert ($gatedText -cmatch ('Config\.' + $key + '\(\)')) "$relative must gate on Config.$key(), otherwise the switch does nothing for it"
+        $gatedFiles[$relative] = $true
+    }
+}
+foreach ($relative in $gatedMany.Keys) {
+    $path = Join-Path $project "src\main\java\anotherspirerework\$relative"
+    Assert (Test-Path -LiteralPath $path) "Missing gated source: $relative"
+    $gatedText = Get-Content -LiteralPath $path -Raw
+    foreach ($key in $gatedMany[$relative]) {
+        Assert ($gatedText -cmatch ('Config\.' + $key + '\(\)')) "$relative must gate on Config.$key(), otherwise the switch does nothing for it"
+    }
+    $gatedFiles[$relative] = $true
+}
+Write-Output "Switch gating: $($gated.Keys.Count) switches, $($gatedFiles.Count) files reference their own switch"
+
+# The Neow relics: the catalog is the single source of both the ids and the factories, so the strings
+# and the icons are checked against it instead of against a second hand-written list.
+$neowCatalog = Get-Content (Join-Path $project 'src\main\java\anotherspirerework\relics\neow\NeowRelicCatalog.java') -Raw
+$neowRelicIds = @([regex]::Matches($neowCatalog, 'public static final String \w+ = "(neow_[a-z_]+)";') | ForEach-Object {$_.Groups[1].Value})
+Assert ($neowRelicIds.Count -eq 21) "Expected 21 Neow relic ids, found $($neowRelicIds.Count)"
+Assert (@($neowRelicIds | Select-Object -Unique).Count -eq 21) 'Duplicate Neow relic id'
+Assert (@([regex]::Matches($neowCatalog, 'FACTORIES\.put\(')).Count -eq 21) 'Every Neow relic id needs a factory entry'
+foreach ($lang in @('eng', 'zhs')) {
+    $langRelics = Json (Join-Path $root "$lang\RelicStrings.json")
+    foreach ($neowId in $neowRelicIds) {
+        $neowEntry = $langRelics.psobject.Properties['${modID}:' + $neowId]
+        Assert ($null -ne $neowEntry) "Missing Neow relic strings: $neowId ($lang)"
+        Assert (-not [string]::IsNullOrWhiteSpace(@($neowEntry.Value.DESCRIPTIONS)[0])) "Empty Neow relic description: $neowId ($lang)"
+    }
+    $flaskLines = @($langRelics.psobject.Properties['${modID}:neow_pos_flasks'].Value.DESCRIPTIONS)
+    Assert ($flaskLines.Count -ge 2 -and -not [string]::IsNullOrWhiteSpace($flaskLines[1])) "neow_pos_flasks needs a second description line as its reward-screen header ($lang)"
+}
+Write-Output "Neow relics: $($neowRelicIds.Count) ids, RelicStrings present in both languages, potion header present"
+
 # Card art must be one of the two sizes the game draws in: the 250x190 face and the 500x380
 # zoomed view. Anything else would be stretched in a way the artist did not intend.
 Add-Type -AssemblyName System.Drawing
@@ -182,6 +258,8 @@ foreach ($image in Get-ChildItem $artRoot -Recurse -Filter '*.png') {
     if ($image.BaseName -in @('badge', 'missing', 'omega_reward')) { continue }
     # Power icons live in their own sub folder and have their own size rules below.
     if ($image.DirectoryName -like '*\powers') { continue }
+    # Relic icons live under images\relics and have their own size rule below.
+    if ($image.DirectoryName -like '*\images\relics' -or $image.DirectoryName -like '*\images\relics\*') { continue }
     $bitmap = [System.Drawing.Image]::FromFile($image.FullName)
     try {
         $size = "$($bitmap.Width)x$($bitmap.Height)"
@@ -220,6 +298,21 @@ if (Test-Path $powerArtRoot) {
                 Write-Output "Power art '$($image.Name)' -> $($powerNames[$Matches['name']])"
             }
         } finally { $bitmap.Dispose() }
+    }
+}
+# Relic icons: one 128x128 png per Neow relic, named after its local id, plus the placeholder the
+# game falls back to when a relic icon is missing. The list of ids comes from the catalog above, and
+# the game draws the icons square at that size.
+$relicArtRoot = Join-Path $artRoot 'relics\neow'
+if (Test-Path $relicArtRoot) {
+    foreach ($image in Get-ChildItem $relicArtRoot -Filter '*.png') {
+        $bitmap = [System.Drawing.Image]::FromFile($image.FullName)
+        try {
+            Assert ($bitmap.Width -eq 128 -and $bitmap.Height -eq 128) "Relic art must be 128x128: $($image.Name) is $($bitmap.Width)x$($bitmap.Height)"
+        } finally { $bitmap.Dispose() }
+        if ($image.BaseName -ne 'placeholder' -and $neowRelicIds -notcontains $image.BaseName) {
+            Write-Warning "Relic art is ignored, no Neow relic is called '$($image.BaseName)': $($image.Name)"
+        }
     }
 }
 if ($CheckJar) {

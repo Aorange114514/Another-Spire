@@ -1,6 +1,8 @@
 package anotherspirerework;
 
 import anotherspirerework.actions.PlayShivsFromExhaustAction;
+import anotherspirerework.config.Config;
+import anotherspirerework.config.ConfigPanel;
 import anotherspirerework.patches.BitePatch;
 import anotherspirerework.patches.ExhaustTracker;
 import anotherspirerework.patches.OmegaRewardTypePatch;
@@ -17,6 +19,7 @@ import anotherspirerework.relics.SneckoEye;
 import anotherspirerework.relics.Sozu;
 import anotherspirerework.relics.StrangeSpoon;
 import anotherspirerework.relics.TinyHouse;
+import anotherspirerework.relics.neow.NeowRelicCatalog;
 import anotherspirerework.rewards.OmegaRemovalReward;
 import anotherspirerework.util.Localization;
 import basemod.BaseMod;
@@ -87,6 +90,9 @@ public class AnotherSpireRework implements
     }
 
     public AnotherSpireRework() {
+        // Read before the subscribers below: the card and relic replacement hooks are installed from
+        // here, and they ask these switches whether to run.
+        Config.load();
         BaseMod.subscribe(this);
         BaseMod.addSaveField(makeID("EliteKills"), new BlackStar.SaveData());
         BaseMod.addSaveField(makeID("TurnRelicStatsV1"), new PrismaticShard.StatMigration());
@@ -102,8 +108,11 @@ public class AnotherSpireRework implements
                 rewardSave -> new OmegaRemovalReward(),
                 customReward -> new com.megacrit.cardcrawl.rewards.RewardSave(customReward.type.toString(), null));
         BitePatch.applyStrings();
+        // Unconditional: a relic an earlier run was handed has to stay resolvable when its save loads.
+        NeowRelicCatalog.registerAll();
         Texture badgeTexture = new Texture(Gdx.files.internal(imagePath("badge.png")));
-        BaseMod.registerModBadge(badgeTexture, info.Name, String.join(", ", info.Authors), info.Description, null);
+        BaseMod.registerModBadge(badgeTexture, info.Name, String.join(", ", info.Authors), info.Description,
+                new ConfigPanel());
     }
 
     @Override
@@ -137,10 +146,16 @@ public class AnotherSpireRework implements
     /** Medical Kit, Blue Candle, Mayhem and Blur all watch the cards the player draws. */
     @Override
     public void receivePostDraw(AbstractCard card) {
-        MedicalKit.onCardDrawn(card);
-        BlueCandle.onCardDrawn(card);
-        anotherspirerework.powers.ScuffleDrawPower.onCardDrawn(card);
-        anotherspirerework.powers.BlurDrawPower.onCardDrawn(card);
+        // The relic pair acts on the player's "Medical Kit" / "Blue Candle", which with the relic
+        // switch off is the vanilla relic again, so the call itself has to be gated.
+        if (Config.relics()) {
+            MedicalKit.onCardDrawn(card);
+            BlueCandle.onCardDrawn(card);
+        }
+        if (Config.cards()) {
+            anotherspirerework.powers.ScuffleDrawPower.onCardDrawn(card);
+            anotherspirerework.powers.BlurDrawPower.onCardDrawn(card);
+        }
     }
 
     /**
@@ -151,12 +166,20 @@ public class AnotherSpireRework implements
      */
     @Override
     public void receivePostDungeonUpdate() {
-        StrangeSpoon.restorePending();
-        MedicalKit.processPendingDraws();
-        BlueCandle.processPendingDraws();
-        anotherspirerework.patches.ShuffleTriggerPatch.tick();
-        TinyHouse.tick();
-        OmegaRemovalReward.tick();
+        if (Config.relics()) {
+            StrangeSpoon.restorePending();
+            MedicalKit.processPendingDraws();
+            BlueCandle.processPendingDraws();
+        }
+        if (Config.content()) {
+            anotherspirerework.patches.ShuffleTriggerPatch.tick();
+        }
+        if (Config.relics()) {
+            TinyHouse.tick();
+        }
+        if (Config.content()) {
+            OmegaRemovalReward.tick();
+        }
     }
 
     /** Seeing Red needs to know whether a card was exhausted on the turn it is played. */

@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.megacrit.cardcrawl.actions.AbstractGameAction;
@@ -25,6 +26,9 @@ public class BurnEtherealPatch {
     public static class ExhaustInsteadOfDiscard {
         @SpirePostfixPatch
         public static void after(UseCardAction __instance, AbstractCard card) {
+            if (!Config.cards()) {
+                return;
+            }
             if (card instanceof Burn && card.isEthereal) {
                 __instance.exhaustCard = true;
                 __instance.actionType = AbstractGameAction.ActionType.EXHAUST;

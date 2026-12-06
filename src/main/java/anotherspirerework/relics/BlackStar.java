@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import anotherspirerework.util.RelicChecks;
 import basemod.abstracts.CustomSavable;
 import com.evacipated.cardcrawl.modthespire.lib.SpireInstrumentPatch;
@@ -58,6 +59,9 @@ public class BlackStar extends com.megacrit.cardcrawl.relics.BlackStar {
 
     /** Called from the main class after a combat room was won. */
     public static void onVictory(AbstractRoom room) {
+        if (!Config.relics()) {
+            return;
+        }
         if (room instanceof MonsterRoomElite) {
             elites++;
         }
@@ -77,7 +81,7 @@ public class BlackStar extends com.megacrit.cardcrawl.relics.BlackStar {
     }
 
     static void syncOwnedStar() {
-        if (AbstractDungeon.player == null) {
+        if (!Config.relics() || AbstractDungeon.player == null) {
             return;
         }
         sync(AbstractDungeon.player.getRelic(ID));
@@ -121,6 +125,9 @@ public class BlackStar extends com.megacrit.cardcrawl.relics.BlackStar {
 
         @Override
         public void onLoad(Integer value) {
+            if (!Config.relics()) {
+                return;
+            }
             elites = value == null ? vanillaElites() : value;
             syncOwnedStar();
         }

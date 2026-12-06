@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.megacrit.cardcrawl.cards.AbstractCard;
@@ -16,6 +17,9 @@ public class PerfectedStrikePatch {
     public static class CountExhaustedStrikes {
         @SpirePostfixPatch
         public static int after(int __result) {
+            if (!Config.cards()) {
+                return __result;
+            }
             if (AbstractDungeon.player == null) {
                 return __result;
             }

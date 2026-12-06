@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.powers.JackOfAllTradesPower;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePrefixPatch;
@@ -21,6 +22,9 @@ public class EnergySpentPatch {
     public static class Spend {
         @SpirePrefixPatch
         public static void before(EnergyManager __instance, int e) {
+            if (!Config.cards()) {
+                return;
+            }
             int available = EnergyPanel.totalCount;
             int spent = Math.min(e, available);
             if (spent > 0) {

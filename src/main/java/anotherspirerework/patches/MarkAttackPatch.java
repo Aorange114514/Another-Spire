@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.powers.MarkPower;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -15,6 +16,9 @@ import com.megacrit.cardcrawl.powers.AbstractPower;
 public class MarkAttackPatch {
     @SpirePostfixPatch
     public static void Postfix(AbstractMonster __instance, DamageInfo info) {
+        if (!Config.content()) {
+            return;
+        }
         if (info == null || info.type != DamageInfo.DamageType.NORMAL || __instance.isDeadOrEscaped()) {
             return;
         }

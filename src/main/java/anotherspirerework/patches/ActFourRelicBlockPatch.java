@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.util.RelicChecks;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -58,6 +59,9 @@ public class ActFourRelicBlockPatch {
     public static class Base {
         @SpirePostfixPatch
         public static boolean after(boolean __result, AbstractRelic __instance) {
+            if (!Config.actFourBlock()) {
+                return __result;
+            }
             return __result && !blocked(__instance.relicId);
         }
     }
@@ -87,6 +91,9 @@ public class ActFourRelicBlockPatch {
     public static class Overriding {
         @SpirePrefixPatch
         public static SpireReturn<Boolean> before(AbstractRelic __instance) {
+            if (!Config.actFourBlock()) {
+                return SpireReturn.Continue();
+            }
             return blocked(__instance.relicId) ? SpireReturn.Return(false) : SpireReturn.Continue();
         }
     }

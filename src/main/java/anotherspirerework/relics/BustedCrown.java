@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePrefixPatch;
 import com.megacrit.cardcrawl.characters.AbstractPlayer;
@@ -76,7 +77,7 @@ public class BustedCrown extends com.megacrit.cardcrawl.relics.BustedCrown {
     public static class CrownRewards {
         @SpirePrefixPatch
         public static void before(CombatRewardScreen __instance) {
-            if (Cauldron.isBrewing() || AbstractDungeon.player == null
+            if (!Config.relics() || Cauldron.isBrewing() || AbstractDungeon.player == null
                     || !AbstractDungeon.player.hasRelic(ID)) {
                 return;
             }

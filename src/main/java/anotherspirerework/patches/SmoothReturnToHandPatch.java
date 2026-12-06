@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePrefixPatch;
@@ -28,6 +29,9 @@ public class SmoothReturnToHandPatch {
 
         @SpirePostfixPatch
         public static void after(CardGroup __instance, AbstractCard c) {
+            if (!Config.bugFixes()) {
+                return;
+            }
             c.current_x = keepX;
             c.current_y = keepY;
             c.drawScale = keepScale;

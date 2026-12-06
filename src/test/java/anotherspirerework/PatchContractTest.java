@@ -79,8 +79,11 @@ public class PatchContractTest {
         rebootShuffleOrderRegression(pool);
         relicPoolRegression();
         powerTitleAndReprogramRegression(pool);
+        neowRelicRegression();
         postfixBindingRegression();
         abandonedPickRegression(pool);
+        relicGatingRegression(pool);
+        switchGatingRegression(pool);
         SlyHistoryRegression.run();
         System.out.println("PASS: " + count + " patch targets, instrumented bytecode, insertion locators and injected fields");
     }
@@ -131,23 +134,37 @@ public class PatchContractTest {
                 "anotherspirerework.patches.FlurryOfBlowsPatch",
                 "anotherspirerework.patches.ShopPricePatch",
                 "anotherspirerework.patches.IndignationStancePatch",
+                "anotherspirerework.patches.NeowRewardPatch",
                 "anotherspirerework.relics.FrozenEye$CombatStart",
                 "anotherspirerework.relics.FrozenEye$Description",
                 "anotherspirerework.relics.FrozenEye$NewCards",
                 "anotherspirerework.relics.FrozenEye$EndOfTurn",
                 "anotherspirerework.effects.ChooseDeckCardsEffect"));
         java.io.File relicDir = new java.io.File("src/main/java/anotherspirerework/relics");
-        java.io.File[] files = relicDir.listFiles();
-        if (files != null) {
-            for (java.io.File file : files) {
-                String fileName = file.getName();
-                if (fileName.endsWith(".java") && !fileName.contains("$")) {
-                    names.add("anotherspirerework.relics."
-                            + fileName.substring(0, fileName.length() - ".java".length()));
-                }
+        addRelicNames(relicDir, "anotherspirerework.relics", names);
+        return names;
+    }
+
+    /**
+     * Every relic source under the relic folder, sub folders included: a relic that keeps its own
+     * package ({@code relics/neow}) also has its nested patches checked, and a new file there needs
+     * no edit here.
+     */
+    private static void addRelicNames(java.io.File dir, String packageName, java.util.List<String> names) {
+        java.io.File[] files = dir.listFiles();
+        if (files == null) {
+            return;
+        }
+        for (java.io.File file : files) {
+            if (file.isDirectory()) {
+                addRelicNames(file, packageName + "." + file.getName(), names);
+                continue;
+            }
+            String fileName = file.getName();
+            if (fileName.endsWith(".java") && !fileName.contains("$")) {
+                names.add(packageName + "." + fileName.substring(0, fileName.length() - ".java".length()));
             }
         }
-        return names;
     }
 
     private static CtBehavior find(CtClass target, SpirePatch patch) throws Exception {
@@ -616,6 +633,63 @@ public class PatchContractTest {
     }
 
 
+    /**
+     * The 21 Neow relics: one id and one factory each, and the two option tables of the patch only
+     * ever point at relics that exist. Pure class data, so no game state is needed.
+     */
+    private static void neowRelicRegression() throws Exception {
+        java.util.Set<String> ids = new java.util.TreeSet<>();
+        for (java.lang.reflect.Field field
+                : anotherspirerework.relics.neow.NeowRelicCatalog.class.getDeclaredFields()) {
+            if (field.getType() == String.class && Modifier.isStatic(field.getModifiers())) {
+                ids.add((String) field.get(null));
+            }
+        }
+        require(ids.size() == 21, "Neow relic ids: " + ids.size());
+        java.util.Map<String, ?> factories = anotherspirerework.relics.neow.NeowRelicCatalog.factories();
+        require(factories.keySet().equals(ids),
+                "Every Neow relic id needs a factory and every factory an id: " + factories.keySet());
+        require(anotherspirerework.relics.neow.NeowRelicCatalog.isBound(ids.iterator().next()),
+                "A catalog id must resolve through isBound");
+        require(!anotherspirerework.relics.neow.NeowRelicCatalog.isBound("neow_not_a_relic"),
+                "An unknown id must not resolve");
+
+        @SuppressWarnings("unchecked")
+        java.util.Map<?, ?> positive = (java.util.Map<?, ?>)
+                staticField(anotherspirerework.patches.NeowRewardPatch.class, "POSITIVE_RELICS");
+        @SuppressWarnings("unchecked")
+        java.util.Map<?, ?> negative = (java.util.Map<?, ?>)
+                staticField(anotherspirerework.patches.NeowRewardPatch.class, "NEGATIVE_RELICS");
+        @SuppressWarnings("unchecked")
+        java.util.Set<?> vanilla = (java.util.Set<?>)
+                staticField(anotherspirerework.patches.NeowRewardPatch.class, "VANILLA_TYPES");
+        require(positive.size() == 17 && negative.size() == 4,
+                "The Neow tables must hold 17 positive and 4 negative options");
+        for (Object id : positive.values()) {
+            require(ids.contains(id), "A reward option maps to an unknown relic: " + id);
+        }
+        for (Object id : negative.values()) {
+            require(ids.contains(id), "A drawback maps to an unknown relic: " + id);
+        }
+        java.util.Set<Object> mapped = new java.util.HashSet<>(positive.values());
+        mapped.addAll(negative.values());
+        require(mapped.size() == 21, "The two tables must cover all 21 relics, got " + mapped.size());
+        require(java.util.Collections.disjoint(positive.values(), negative.values()),
+                "A relic cannot stand for both a reward and a drawback");
+        require(vanilla.size() == 2, "Only the Lament relic and the boss relic swap stay vanilla");
+        require(java.util.Collections.disjoint(vanilla, positive.keySet()),
+                "A vanilla option must not also map to a relic");
+        System.out.println("PASS: 21 Neow relics (ids, factories, 17+4 option tables, "
+                + "two vanilla options left alone)");
+    }
+
+    /** A static field read through reflection, for tables the class keeps private. */
+    private static Object staticField(Class<?> owner, String name) throws Exception {
+        java.lang.reflect.Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(null);
+    }
+
     /** The hook the binding probe uses; the result type and instance type must differ. */
     public static class ProbeSource {
         public String make() {
@@ -690,6 +764,172 @@ public class PatchContractTest {
                 "apply", "clear", "finish");
         System.out.println("PASS: a pick abandoned with the run is dropped from the shared grid screen"
                 + " and a closed pick is settled before any other reader");
+    }
+
+    /**
+     * The stand-in for a vanilla {@code hasRelic} call site: the editors of this mod replace such a
+     * call with gated source, so applying them to these two methods and reading the compiled result
+     * is what shows the gate really reached the generated code.
+     */
+    public static class HasRelicProbe {
+        public static boolean hasRelic(String id) {
+            return "Sozu".equals(id);
+        }
+
+        /** Shaped like {@code MonsterRoomElite.dropReward}: the removed restriction. */
+        public static int relicCheck() {
+            return hasRelic("Sozu") ? 0 : 1;
+        }
+
+        /** Shaped like the {@code ScryAction} constructor: the removed +2. */
+        public static int scryBonus(int amount) {
+            return hasRelic("Golden Eye") ? amount + 2 : amount;
+        }
+    }
+
+    /**
+     * Every hook of a gated relic has to read {@code Config.relics()}: with the switch off the player
+     * holds the vanilla relic again, and a hook that keys on the vanilla ID would keep acting on it.
+     *
+     * <p>Two gates are not Java at all but source generated by an {@link ExprEditor} - the shared
+     * {@code hasRelic} editor and Golden Eye's scry bonus. Their gate is checked by running the very
+     * same editor over a probe method and reading the instrumented bytecode, which also keeps the
+     * replacement source compiling here instead of at load time in the game.
+     */
+    private static void relicGatingRegression(ClassPool pool) throws Exception {
+        // The shared "do I hold this vanilla relic" check, used by Twisted Funnel and The Specimen.
+        requireCalls(pool, "anotherspirerework.util.RelicChecks", "owned", "relics");
+        // The shared editor, as the patch loop above already applied it to this real target.
+        requireCalls(pool, "com.megacrit.cardcrawl.rooms.MonsterRoomElite", "dropReward", "relics");
+
+        ClassPool probePool = new ClassPool(true);
+        probePool.insertClassPath(new javassist.LoaderClassPath(PatchContractTest.class.getClassLoader()));
+        CtClass probe = probePool.get(HasRelicProbe.class.getName());
+        probe.getDeclaredMethod("relicCheck")
+                .instrument(anotherspirerework.util.RelicChecks.ignoreHasRelic("Sozu"));
+        requireCalls(probePool, HasRelicProbe.class.getName(), "relicCheck", "relics");
+        // requireCalls commits the bytecode, and a committed class has to be unfrozen again.
+        if (probe.isFrozen()) {
+            probe.defrost();
+        }
+        probe.getDeclaredMethod("scryBonus")
+                .instrument(anotherspirerework.relics.GoldenEye.NoBonus.edit());
+        requireCalls(probePool, HasRelicProbe.class.getName(), "scryBonus", "relics");
+
+        // One relic at a time: each of these methods is the single check its hooks share.
+        requireCalls(pool, "anotherspirerework.relics.FrozenEye", "owned", "relics");
+        requireCalls(pool, "anotherspirerework.relics.TinyHouse", "owned", "relics");
+        requireCalls(pool, "anotherspirerework.relics.HandDrill", "bypass", "relics");
+        requireCalls(pool, "anotherspirerework.relics.GoldenEye$OpeningScry", "before", "relics");
+        requireCalls(pool, "anotherspirerework.relics.BustedCrown$CrownRewards", "before", "relics");
+        requireCalls(pool, "anotherspirerework.relics.PrayerWheel$ExtraCardReward", "after", "relics");
+        requireCalls(pool, "anotherspirerework.relics.CallingBell$Bell", "insert", "relics");
+        requireCalls(pool, "anotherspirerework.relics.MedicalKit", "onCardDrawn", "relics");
+        requireCalls(pool, "anotherspirerework.relics.BlueCandle", "onCardDrawn", "relics");
+        requireCalls(pool, "anotherspirerework.relics.BlueCandle", "applyDrawn", "relics");
+        requireCalls(pool, "anotherspirerework.relics.BlackStar", "onVictory", "relics");
+        requireCalls(pool, "anotherspirerework.relics.BlackStar", "syncOwnedStar", "relics");
+        System.out.println("PASS: relic switches reach the shared checks, the two generated editors and"
+                + " every reworked relic hook (Frozen Eye, Tiny House, Hand Drill, Golden Eye,"
+                + " Busted Crown, Prayer Wheel, Calling Bell, Medical Kit, Blue Candle, Black Star)");
+    }
+
+    /**
+     * Every one of the mod's switches has to reach code that really runs.
+     *
+     * <p>The script's allowlist only proves a file still names its switch, so a gate that was deleted
+     * while the file kept a second reference - or one that was moved behind the lookup it guards -
+     * would still build green. These assertions read the compiled method that carries the gate.
+     */
+    private static void switchGatingRegression(ClassPool pool) throws Exception {
+        // cards(): with the switch off the 147 replacements never reach CardLibrary.
+        requireCalls(pool, "anotherspirerework.patches.CardSwapPatch", "Postfix", "cards");
+        // ...and the cards that are reworked in place instead of swapped carry the gate themselves:
+        // Bite's play hook (the string rewrite alone would leave the effect), the rarity setter the
+        // three rarity-only patches share, and the art loader.
+        requireCalls(pool, "anotherspirerework.patches.BitePatch$UsePatch", "Prefix", "cards");
+        requireCalls(pool, "anotherspirerework.patches.CardRarityPatch", "makeCommon", "cards");
+        requireCalls(pool, "anotherspirerework.patches.CardArtLoaderPatch$Face", "before", "cards");
+        // The entry point is the one file that carries several switches: the per-frame pass ticks the
+        // relic hooks and the content pair, the post-draw pass serves both content halves.
+        requireCalls(pool, "anotherspirerework.AnotherSpireRework", "receivePostDungeonUpdate",
+                "relics", "content", "tick");
+        requireCalls(pool, "anotherspirerework.AnotherSpireRework", "receivePostDraw", "relics", "cards");
+        // The switches are read once into a startup snapshot. A lookup that queried the file again
+        // would let a panel click change the run in progress, and would pay for the query every frame.
+        requireFieldRead(pool, "anotherspirerework.config.Config", "get", "snapshot");
+        requireMissingCalls(pool, "anotherspirerework.config.Config", "get", "has");
+        requireMissingCalls(pool, "anotherspirerework.config.Config", "get", "getBool");
+        // The panel shows what the file holds now, so that lookup reads the text and judges it.
+        requireCalls(pool, "anotherspirerework.config.Config", "stored", "has", "getString");
+        // relics(): the 45 prototypes, and the two pool rules that follow them.
+        requireCalls(pool, "anotherspirerework.patches.RelicSwapPatch", "Postfix", "relics");
+        requireCalls(pool, "anotherspirerework.patches.ShopRelicPatch$Front", "before", "relics");
+        requireCalls(pool, "anotherspirerework.patches.ShopRelicPatch$Back", "before", "relics");
+        requireCalls(pool, "anotherspirerework.patches.RelicTierPatch$LoadedPools", "after", "relics");
+        // bugFixes(): the three hooks that decide their behaviour in Java.
+        requireCalls(pool, "anotherspirerework.patches.RetainedCardFadeInPatch", "Postfix", "bugFixes");
+        requireCalls(pool, "anotherspirerework.patches.SmoothReturnToHandPatch$MoveToHand", "after", "bugFixes");
+        requireCalls(pool, "anotherspirerework.patches.ColorlessSkipPatch$AlwaysSkippable", "after", "bugFixes");
+        // caps(): the cap is put back only inside the gate, on the block bar and on every power.
+        requireCalls(pool, "anotherspirerework.patches.NoBlockCapPatch", "Postfix", "caps");
+        requireCalls(pool, "anotherspirerework.patches.NoEnergyCapPatch", "Postfix", "caps");
+        requireCalls(pool, "anotherspirerework.patches.NoPowerCapPatch", "restore", "caps");
+        requireCalls(pool, "anotherspirerework.patches.NoPowerCapPatch$EveryPowerStacked", "Postfix", "caps");
+        requireCalls(pool, "anotherspirerework.patches.TriplePoisonSaturatePatch", "Prefix", "caps");
+        // shopPrice(): the two discounts are applied only inside the gate.
+        requireCalls(pool, "anotherspirerework.patches.ShopPricePatch$Price", "after", "shopPrice");
+        // actFourBlock(): the base relic patch and the overriding relics each carry the gate.
+        requireCalls(pool, "anotherspirerework.patches.ActFourRelicBlockPatch$Base", "after", "actFourBlock");
+        requireCalls(pool, "anotherspirerework.patches.ActFourRelicBlockPatch$Overriding", "before",
+                "actFourBlock");
+        // neow(): with the switch off the option is handed straight back to the base game.
+        requireCalls(pool, "anotherspirerework.patches.NeowRewardPatch", "replaceOptionWithRelics", "neow");
+        // content() = cards() || relics(): the mechanics tied to both halves of the content.
+        requireCalls(pool, "anotherspirerework.patches.SlyPatch$Discard", "after", "content");
+        requireCalls(pool, "anotherspirerework.patches.SlyPatch$Description", "before", "content");
+        requireCalls(pool, "anotherspirerework.patches.ShivPatch", "Prefix", "content");
+        requireCalls(pool, "anotherspirerework.patches.ShivPatch$Targeting", "before", "content");
+        requireCalls(pool, "anotherspirerework.patches.ShivMasteryPatch", "Prefix", "content");
+        requireCalls(pool, "anotherspirerework.patches.ShivCreationPatch", "Postfix", "content");
+        requireCalls(pool, "anotherspirerework.patches.ShivDescriptionPatch", "Prefix", "content");
+        requireCalls(pool, "anotherspirerework.patches.MarkAttackPatch", "Postfix", "content");
+        requireCalls(pool, "anotherspirerework.patches.SadisticNaturePatch$Weak", "after", "content");
+        requireCalls(pool, "anotherspirerework.patches.SadisticNaturePatch$Vulnerable", "after", "content");
+        requireCalls(pool, "anotherspirerework.patches.ShuffleTriggerPatch", "flush", "content");
+
+        // The three gate decisions that only exist as replacement strings: the generated code is the
+        // only place to read them, and committing it here is what makes the expressions compile.
+        requireCalls(pool, "com.megacrit.cardcrawl.actions.watcher.IndignationAction", "update", "bugFixes");
+        requireCalls(pool, "com.megacrit.cardcrawl.shop.StoreRelic", "purchaseRelic", "relics");
+        CtClass nlothEvent = pool.get("com.megacrit.cardcrawl.events.shrines.Nloth");
+        if (nlothEvent.isFrozen()) nlothEvent.defrost();
+        CtConstructor[] nlothConstructors = nlothEvent.getDeclaredConstructors();
+        require(nlothConstructors.length == 1, "The N'loth event must have a single constructor");
+        requireCalls(nlothEvent, nlothConstructors[0], "relics", "anotherspirerework.relics.NlothsGift");
+
+        // Sozu's potion lock is read every frame, and false is the vanilla answer ("no lock"), so the
+        // switch has to be the very first thing locked() tests.
+        java.util.List<String[]> sozuCalls = calls(pool, "anotherspirerework.relics.Sozu", "locked");
+        require(!sozuCalls.isEmpty(), "Sozu.locked() makes no calls at all");
+        String[] sozuGate = sozuCalls.get(0);
+        require(sozuGate[0].equals(String.valueOf(javassist.bytecode.Opcode.INVOKESTATIC))
+                        && sozuGate[1].equals("anotherspirerework.config.Config")
+                        && sozuGate[2].equals("relics")
+                        && sozuGate[3].equals("()Z"),
+                "Sozu.locked() must test Config.relics() before anything else: "
+                        + java.util.Arrays.toString(sozuGate));
+        requireCalls(pool, "anotherspirerework.relics.Sozu", "locked", "relics");
+        requireCalls(pool, "anotherspirerework.relics.NlothsGift$ExtraCardReward", "after", "relics");
+        // The four save fields stay registered and keep writing; with the switch off they stop
+        // applying what they wrote, which is the approved "off means vanilla" rollback.
+        requireCalls(pool, "anotherspirerework.relics.PrismaticShard$StatMigration", "onLoad", "relics");
+        requireCalls(pool, "anotherspirerework.relics.SneckoEye$Migration", "onLoad", "relics");
+        requireCalls(pool, "anotherspirerework.relics.BlackStar$SaveData", "onLoad", "relics");
+        requireCalls(pool, "anotherspirerework.relics.StrangeSpoon$SaveData", "onLoad", "relics");
+        System.out.println("PASS: each mod switch reaches the compiled hook that carries it"
+                + " (cards, relics, neow, bugFixes, caps, shopPrice, actFourBlock, content)"
+                + ", including the three replacement strings and the four save-field loads");
     }
 
     /** Relics, cards and powers added in the second round of reworks. */
@@ -1308,6 +1548,23 @@ public class PatchContractTest {
         });
         for (String call : expected) require(calls.contains(call), "Missing content contract: " + name + "." + method + " -> " + call);
         type.toBytecode();
+    }
+
+    /**
+     * The same check for a behavior with no method name to ask for: the N'loth event is the only place
+     * a relic is constructed directly, so its gate exists only inside the constructor's generated code.
+     */
+    private static void requireCalls(CtClass owner, CtBehavior behavior, String... expected) throws Exception {
+        if (owner.isFrozen()) owner.defrost();
+        final java.util.Set<String> calls = new java.util.HashSet<>();
+        behavior.instrument(new ExprEditor() {
+            public void edit(javassist.expr.MethodCall call) { calls.add(call.getMethodName()); }
+            public void edit(javassist.expr.NewExpr expr) { calls.add(expr.getClassName()); }
+        });
+        for (String call : expected) {
+            require(calls.contains(call), "Missing call contract: " + owner.getName() + " -> " + call);
+        }
+        owner.toBytecode();
     }
 
     /**

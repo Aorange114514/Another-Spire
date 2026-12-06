@@ -2,6 +2,7 @@ package anotherspirerework.patches;
 
 import anotherspirerework.actions.ReturnCardToHandAction;
 import anotherspirerework.cards.purple.FlurryOfBlows;
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.LineFinder;
 import com.evacipated.cardcrawl.modthespire.lib.Matcher;
 import com.evacipated.cardcrawl.modthespire.lib.SpireInsertLocator;
@@ -32,6 +33,9 @@ public class FlurryOfBlowsPatch {
     public static class BeforeStancePowers {
         @SpireInsertPatch(locator = BeforePowersLocator.class)
         public static void beforePowers() {
+            if (!Config.cards()) {
+                return;
+            }
             AbstractPlayer player = AbstractDungeon.player;
             if (player == null) {
                 return;

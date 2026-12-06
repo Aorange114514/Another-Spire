@@ -1,5 +1,6 @@
 package anotherspirerework.patches;
 
+import anotherspirerework.config.Config;
 import anotherspirerework.powers.ShivMasteryPower;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -15,6 +16,9 @@ import com.megacrit.cardcrawl.powers.AbstractPower;
 public class ShivCreationPatch {
     @SpirePostfixPatch
     public static void Postfix(Shiv __instance) {
+        if (!Config.content()) {
+            return;
+        }
         if (AbstractDungeon.player == null) {
             return;
         }

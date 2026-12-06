@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePrefixPatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpireReturn;
@@ -40,11 +41,12 @@ public class HandDrill extends com.megacrit.cardcrawl.relics.HandDrill {
     public void onBlockBroken(AbstractCreature m) {
     }
 
-    /** True for the player's normal Attack damage while Hand Drill is owned. */
+    /** True for the player's normal Attack damage while Hand Drill is owned and its rework is on. */
     public static boolean bypass(DamageInfo info) {
         return info != null && info.owner == AbstractDungeon.player
                 && info.type == DamageInfo.DamageType.NORMAL
-                && AbstractDungeon.player != null && AbstractDungeon.player.hasRelic(ID);
+                && AbstractDungeon.player != null && AbstractDungeon.player.hasRelic(ID)
+                && Config.relics();
     }
 
     /** Damage that reaches a monster's Block is applied in full instead of being blocked. */

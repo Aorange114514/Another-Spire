@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.badlogic.gdx.Gdx;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePostfixPatch;
@@ -89,9 +90,13 @@ public class TinyHouse extends com.megacrit.cardcrawl.relics.TinyHouse {
     public void onEquip() {
     }
 
-    /** Package private so the nested patches reach it directly rather than through a javac bridge. */
+    /**
+     * Package private so the nested patches reach it directly rather than through a javac bridge.
+     * The relic switch covers the Rest Site hooks through here.
+     */
     static boolean owned() {
-        return AbstractDungeon.player != null && AbstractDungeon.player.hasRelic(RELIC_ID);
+        return Config.relics() && AbstractDungeon.player != null
+                && AbstractDungeon.player.hasRelic(RELIC_ID);
     }
 
     static CampfireUI campfire() {
@@ -145,7 +150,7 @@ public class TinyHouse extends com.megacrit.cardcrawl.relics.TinyHouse {
     public static class RestRoomPulse {
         @SpirePostfixPatch
         public static void after(AbstractRelic __instance, AbstractRoom room) {
-            if (!RELIC_ID.equals(__instance.relicId)) {
+            if (!Config.relics() || !RELIC_ID.equals(__instance.relicId)) {
                 return;
             }
             if (room instanceof RestRoom) {

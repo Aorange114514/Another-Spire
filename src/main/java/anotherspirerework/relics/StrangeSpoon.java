@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import anotherspirerework.effects.ChooseDeckCardsEffect;
 import anotherspirerework.patches.SpoonFieldPatch;
 import anotherspirerework.util.RelicChecks;
@@ -207,7 +208,10 @@ public class StrangeSpoon extends com.megacrit.cardcrawl.relics.StrangeSpoon {
         }
     }
 
-    /** The save field registered by the main class; the deck scan lives on the relic class. */
+    /**
+     * The save field registered by the main class; the deck scan lives on the relic class. With the
+     * relic switch off the saved removals are not applied, so the cards Exhaust again like vanilla.
+     */
     public static class SaveData implements CustomSavable<String> {
         @Override
         public String onSave() {
@@ -216,6 +220,9 @@ public class StrangeSpoon extends com.megacrit.cardcrawl.relics.StrangeSpoon {
 
         @Override
         public void onLoad(String value) {
+            if (!Config.relics()) {
+                return;
+            }
             StrangeSpoon.onLoad(value);
         }
     }

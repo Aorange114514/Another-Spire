@@ -1,5 +1,6 @@
 package anotherspirerework.util;
 
+import anotherspirerework.config.Config;
 import com.megacrit.cardcrawl.actions.AbstractGameAction;
 import com.megacrit.cardcrawl.core.Settings;
 import com.megacrit.cardcrawl.dungeons.AbstractDungeon;
@@ -19,9 +20,14 @@ public final class RelicChecks {
     private RelicChecks() {
     }
 
-    /** True when the player holds a relic with this vanilla ID; safe outside a run. */
+    /**
+     * True when the player holds a relic with this vanilla ID and the relic reworks are on; safe
+     * outside a run. With the switch off the vanilla relic is what the player holds, so no reworked
+     * behavior may attach to its ID.
+     */
     public static boolean owned(String relicId) {
-        return AbstractDungeon.player != null && AbstractDungeon.player.hasRelic(relicId);
+        return Config.relics() && AbstractDungeon.player != null
+                && AbstractDungeon.player.hasRelic(relicId);
     }
 
     /** True inside the Ending (act four), where a set of relics may not spawn. */
@@ -102,15 +108,19 @@ public final class RelicChecks {
     }
 
     /**
-     * An instrument editor that turns every {@code hasRelic("id")} check into {@code false}, so the
-     * vanilla restriction the rewritten relic is supposed to drop no longer applies.
+     * An instrument editor that turns every {@code hasRelic("id")} check into {@code false} while the
+     * relic reworks are on, so the vanilla restriction the rewritten relic is supposed to drop no
+     * longer applies. With the switch off the vanilla check is left alone: the player holds the
+     * vanilla relic again, and its own restriction has to come back.
      */
     public static ExprEditor ignoreHasRelic(final String relicId) {
         return new ExprEditor() {
             @Override
             public void edit(MethodCall call) throws CannotCompileException {
                 if (call.getMethodName().equals("hasRelic")) {
-                    call.replace("{ $_ = $1.equals(\"" + relicId + "\") ? false : $proceed($$); }");
+                    call.replace("{ $_ = ($1.equals(\"" + relicId + "\")"
+                            + " && anotherspirerework.config.Config.relics())"
+                            + " ? false : $proceed($$); }");
                 }
             }
         };

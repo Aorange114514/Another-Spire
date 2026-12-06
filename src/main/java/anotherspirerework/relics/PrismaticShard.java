@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import basemod.abstracts.CustomSavable;
 import com.megacrit.cardcrawl.dungeons.AbstractDungeon;
 import com.megacrit.cardcrawl.relics.AbstractRelic;
@@ -44,7 +45,8 @@ public class PrismaticShard extends com.megacrit.cardcrawl.relics.PrismaticShard
 
     /**
      * A run saved before the rework holds a Prismatic Shard that never received the permanent energy
-     * and draw slot. The field is written once and never again, so the bonus cannot stack.
+     * and draw slot. The field is written once and never again, so the bonus cannot stack. With the
+     * relic switch off the player holds the vanilla relic, so nothing is granted.
      */
     public static class StatMigration implements CustomSavable<Boolean> {
         @Override
@@ -54,6 +56,9 @@ public class PrismaticShard extends com.megacrit.cardcrawl.relics.PrismaticShard
 
         @Override
         public void onLoad(Boolean migrated) {
+            if (!Config.relics()) {
+                return;
+            }
             if (Boolean.TRUE.equals(migrated) || AbstractDungeon.player == null) {
                 return;
             }

@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.SpireInstrumentPatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePrefixPatch;
@@ -85,11 +86,18 @@ public class GoldenEye extends com.megacrit.cardcrawl.relics.GoldenEye {
      * start of turn relics, so scrying from {@code atTurnStart} would let the player draw first.
      * Scrying here instead puts the pick before the opening hand, which is the order every later
      * turn already has.
+     *
+     * <p>With the relic switch off the vanilla relic is what the player holds and it grants no scry
+     * of its own, so the opening hand must be left alone and the turn start must drain normally.
      */
     @SpirePatch(clz = AbstractPlayer.class, method = "applyStartOfCombatPreDrawLogic")
     public static class OpeningScry {
         @SpirePrefixPatch
         public static void before() {
+            if (!Config.relics()) {
+                scriedBeforeDraw = false;
+                return;
+            }
             scriedBeforeDraw = AbstractDungeon.player != null
                     && AbstractDungeon.player.hasRelic("GoldenEye");
             if (scriedBeforeDraw) {
@@ -107,7 +115,9 @@ public class GoldenEye extends com.megacrit.cardcrawl.relics.GoldenEye {
                 @Override
                 public void edit(MethodCall m) throws CannotCompileException {
                     if (m.getMethodName().equals("hasRelic")) {
-                        m.replace("{ $_ = false; }");
+                        // With the switch off the vanilla +2 stays: the base game's own bonus.
+                        m.replace("{ $_ = anotherspirerework.config.Config.relics()"
+                                + " ? false : $proceed($$); }");
                     }
                 }
             };

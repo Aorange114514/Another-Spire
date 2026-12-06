@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import basemod.abstracts.CustomSavable;
 import com.megacrit.cardcrawl.dungeons.AbstractDungeon;
 import com.megacrit.cardcrawl.relics.AbstractRelic;
@@ -45,6 +46,7 @@ public class SneckoEye extends com.megacrit.cardcrawl.relics.SneckoEye {
     /**
      * A run saved before the rework holds a Snecko Eye that only ever added the vanilla 2 hand slots.
      * The field is written once and never again, so the missing third slot is granted exactly once.
+     * With the relic switch off the player holds the vanilla relic, so nothing is granted.
      */
     public static class Migration implements CustomSavable<Boolean> {
         @Override
@@ -54,6 +56,9 @@ public class SneckoEye extends com.megacrit.cardcrawl.relics.SneckoEye {
 
         @Override
         public void onLoad(Boolean migrated) {
+            if (!Config.relics()) {
+                return;
+            }
             if (Boolean.TRUE.equals(migrated) || AbstractDungeon.player == null) {
                 return;
             }

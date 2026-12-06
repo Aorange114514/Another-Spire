@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import basemod.ReflectionHacks;
 import com.evacipated.cardcrawl.modthespire.lib.SpireInstrumentPatch;
 import com.evacipated.cardcrawl.modthespire.lib.SpirePatch;
@@ -88,7 +89,7 @@ public class NlothsGift extends com.megacrit.cardcrawl.relics.NlothsGift {
             if (AbstractDungeon.player == null || room == null || !(room instanceof MonsterRoomElite)) {
                 return;
             }
-            if (!AbstractDungeon.player.hasRelic("Nloth's Gift")) {
+            if (!Config.relics() || !AbstractDungeon.player.hasRelic("Nloth's Gift")) {
                 return;
             }
             addCardReward(__instance, rareCardReward());
@@ -107,7 +108,8 @@ public class NlothsGift extends com.megacrit.cardcrawl.relics.NlothsGift {
      * The N'loth event does {@code new NlothsGift()} instead of going through the relic library, so
      * the swap installed by {@code patches.RelicSwapPatch} never sees it. Every construction of the
      * vanilla type inside the event's constructor is replaced with this class; the vanilla event has
-     * exactly one constructor, and no other class constructs the relic directly.
+     * exactly one constructor, and no other class constructs the relic directly. With the relic
+     * switch off the vanilla construction stays.
      */
     @SpirePatch(clz = com.megacrit.cardcrawl.events.shrines.Nloth.class, method = SpirePatch.CONSTRUCTOR)
     public static class NlothEvent {
@@ -117,7 +119,9 @@ public class NlothsGift extends com.megacrit.cardcrawl.relics.NlothsGift {
                 @Override
                 public void edit(NewExpr newExpr) throws CannotCompileException {
                     if (newExpr.getClassName().equals("com.megacrit.cardcrawl.relics.NlothsGift")) {
-                        newExpr.replace("{ $_ = new anotherspirerework.relics.NlothsGift(); }");
+                        newExpr.replace("{ $_ = anotherspirerework.config.Config.relics()"
+                                + " ? new anotherspirerework.relics.NlothsGift()"
+                                + " : new com.megacrit.cardcrawl.relics.NlothsGift(); }");
                     }
                 }
             };

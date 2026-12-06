@@ -1,6 +1,7 @@
 package anotherspirerework.relics;
 
 import anotherspirerework.AnotherSpireRework;
+import anotherspirerework.config.Config;
 import com.evacipated.cardcrawl.modthespire.lib.LineFinder;
 import com.evacipated.cardcrawl.modthespire.lib.Matcher;
 import com.evacipated.cardcrawl.modthespire.lib.SpireInsertLocator;
@@ -33,11 +34,19 @@ public class CallingBell extends com.megacrit.cardcrawl.relics.CallingBell {
         return AnotherSpireRework.getRelicDescription(relicId);
     }
 
-    /** Two extra relic rewards, inserted before the vanilla screen positions its rewards. */
+    /**
+     * Two extra relic rewards, inserted before the vanilla screen positions its rewards.
+     *
+     * <p>Nothing here tests the relic: the insertion fires from the vanilla class' own pickup, so the
+     * switch has to be what keeps the extra rewards off a vanilla Calling Bell.
+     */
     @SpirePatch(clz = com.megacrit.cardcrawl.relics.CallingBell.class, method = "update")
     public static class Bell {
         @SpireInsertPatch(locator = PositionRewards.class)
         public static void insert() {
+            if (!Config.relics()) {
+                return;
+            }
             for (int i = 0; i < 2; i++) {
                 AbstractDungeon.combatRewardScreen.rewards.add(new RewardItem(
                         AbstractDungeon.returnRandomScreenlessRelic(
